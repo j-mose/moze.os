@@ -34,7 +34,7 @@ export function Hero({ launching = false, onLaunch }: Props) {
       </div>
 
       <div className="relative z-10 max-w-xl justify-self-start">
-        <div className="font-mono text-xs text-[var(--primary)] mb-4 tracking-wider">$ moze --identity</div>
+        <div className="font-mono text-xs text-[var(--primary)] mb-4 tracking-wider">$ whoami</div>
         <motion.h1
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -55,7 +55,7 @@ export function Hero({ launching = false, onLaunch }: Props) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6, duration: 0.6 }}
-          className="font-mono text-xs md:text-sm text-[var(--text-secondary)]/80 mt-2 max-w-md"
+          className="font-mono text-xs md:text-sm text-[var(--primary)]/90 mt-2 max-w-md"
         >
           {SUBHEAD}
           <span className="inline-block w-[7px] h-[14px] bg-[var(--primary)] ml-1 align-[-2px] animate-[blink_1s_infinite]" />
@@ -79,10 +79,10 @@ export function Hero({ launching = false, onLaunch }: Props) {
         </motion.div>
       </div>
 
-      {/* GPU column. justify-self-center centers the GPU within the right grid
-          column, which makes it equidistant from the headline (column 1) on
-          one side and the page edge on the other. */}
-      <div className="relative z-10 hidden md:flex justify-self-center pointer-events-none w-full max-w-[560px] aspect-[4/3] opacity-95">
+      {/* GPU column. justify-self-center keeps it roughly between the
+          headline and the right edge; -translate-x-8 nudges it slightly
+          left of dead-center per the visual brief. */}
+      <div className="relative z-10 hidden md:flex justify-self-center pointer-events-none w-full max-w-[560px] aspect-[4/3] opacity-95 -translate-x-8">
         <GPUModel />
       </div>
 

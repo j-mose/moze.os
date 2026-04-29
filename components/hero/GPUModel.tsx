@@ -13,11 +13,12 @@ function H100Mesh() {
     if (!groupRef.current) return;
     groupRef.current.rotation.y += delta * 0.4;
   });
-  // Outer group spins on Y. Inner rotation lays the card horizontally with
-  // the broad face (top shroud) toward the camera at the neutral phase.
+  // Outer group spins on Y. Inner rotation lays the card so the long axis
+  // is horizontal (across the screen) AND the broad rectangular face
+  // points toward the camera at the neutral phase of the spin.
   return (
     <group ref={groupRef} scale={11} position={[0, 0, 0]}>
-      <group rotation={[Math.PI / 2, 0, Math.PI / 2]}>
+      <group rotation={[0, Math.PI / 2, 0]}>
         <primitive object={scene} />
       </group>
     </group>
