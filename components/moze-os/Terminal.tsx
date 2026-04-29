@@ -1,0 +1,228 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { runCommand, formatPrompt } from '@/lib/moze-os/commands';
+import { listDir, getNode } from '@/lib/moze-os/filesystem';
+import { FileBrowser } from './FileBrowser';
+import { useTheme } from '@/lib/theme-provider';
+
+type Props = {
+  cwd: string;
+  setCwd: (path: string) => void;
+  openFile: (path: string) => void;
+  closeFile: () => void;
+  shutdown: () => void;
+  restart: () => void;
+};
+
+type ScrollItem =
+  | { kind: 'echo'; prompt: string; input: string }
+  | { kind: 'lines'; lines: string[] }
+  | { kind: 'ls'; cwd: string; entries: { name: string; kind: 'file' | 'dir' }[] };
+
+const HISTORY_KEY = 'moze-history';
+const HISTORY_MAX = 50;
+
+export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }: Props) {
+  const [input, setInput] = useState('');
+  const [scroll, setScroll] = useState<ScrollItem[]>([]);
+  const [history, setHistory] = useState<string[]>([]);
+  const [historyIdx, setHistoryIdx] = useState<number | null>(null);
+  const [highlightFileIdx, setHighlightFileIdx] = useState<number | null>(null);
+  const [activeLs, setActiveLs] = useState<{ cwd: string; entries: { name: string; kind: 'file' | 'dir' }[] } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { theme, setTheme } = useTheme();
+
+  // Load persisted history
+  useEffect(() => {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setHistory(parsed.slice(-HISTORY_MAX));
+      } catch {}
+    }
+    inputRef.current?.focus();
+  }, []);
+
+  // Auto-scroll
+  useEffect(() => {
+    scrollRef.current?.scrollTo?.({ top: scrollRef.current.scrollHeight });
+  }, [scroll]);
+
+  // When cwd changes externally (e.g. router URL change), run an implicit ls
+  useEffect(() => {
+    const node = getNode(cwd);
+    if (node?.kind === 'dir') {
+      const entries = listDir(cwd);
+      setActiveLs({ cwd, entries });
+      setHighlightFileIdx(entries.some((e) => e.kind === 'file') ? 0 : null);
+    } else {
+      setActiveLs(null);
+      setHighlightFileIdx(null);
+    }
+  }, [cwd]);
+
+  function persistHistory(next: string[]) {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(next.slice(-HISTORY_MAX)));
+  }
+
+  function exec(raw: string) {
+    const trimmed = raw.trim();
+    const echo: ScrollItem = { kind: 'echo', prompt: formatPrompt(cwd), input: raw };
+    if (!trimmed) {
+      setScroll((s) => [...s, echo]);
+      return;
+    }
+    const result = runCommand(raw, {
+      cwd,
+      setCwd,
+      openFile,
+      closeFile,
+      setTheme,
+      getTheme: () => theme,
+      clear: () => setScroll([]),
+      shutdown,
+      restart,
+    });
+    const items: ScrollItem[] = [echo];
+    if (result.directoryListing) {
+      items.push({ kind: 'ls', cwd, entries: result.directoryListing });
+      setActiveLs({ cwd, entries: result.directoryListing });
+      setHighlightFileIdx(result.directoryListing.some((e) => e.kind === 'file') ? 0 : null);
+    } else if (result.lines.length) {
+      items.push({ kind: 'lines', lines: result.lines });
+    }
+    setScroll((s) => [...s, ...items]);
+    const nextHist = [...history, raw];
+    setHistory(nextHist);
+    persistHistory(nextHist);
+    setHistoryIdx(null);
+    setInput('');
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') {
+      if (input.trim() === '' && highlightFileIdx !== null && activeLs) {
+        const files = activeLs.entries.filter((x) => x.kind === 'file');
+        const target = files[highlightFileIdx];
+        if (target) {
+          exec(`cat ${target.name}`);
+          return;
+        }
+      }
+      e.preventDefault();
+      exec(input);
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      if (input.trim() !== '') {
+        // history nav
+        e.preventDefault();
+        if (!history.length) return;
+        const idx = historyIdx === null ? history.length - 1 : Math.max(0, historyIdx - 1);
+        setHistoryIdx(idx);
+        setInput(history[idx]);
+        return;
+      }
+      // file selection
+      if (activeLs && highlightFileIdx !== null) {
+        e.preventDefault();
+        const files = activeLs.entries.filter((x) => x.kind === 'file');
+        setHighlightFileIdx((highlightFileIdx - 1 + files.length) % files.length);
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      if (input.trim() !== '') {
+        e.preventDefault();
+        if (historyIdx === null) return;
+        const idx = historyIdx + 1;
+        if (idx >= history.length) {
+          setHistoryIdx(null);
+          setInput('');
+        } else {
+          setHistoryIdx(idx);
+          setInput(history[idx]);
+        }
+        return;
+      }
+      if (activeLs && highlightFileIdx !== null) {
+        e.preventDefault();
+        const files = activeLs.entries.filter((x) => x.kind === 'file');
+        setHighlightFileIdx((highlightFileIdx + 1) % files.length);
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      setHighlightFileIdx(null);
+      setInput('');
+      return;
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const parts = input.split(/\s+/);
+      const last = parts[parts.length - 1] ?? '';
+      const entries = listDir(cwd).map((x) => x.name);
+      const matches = entries.filter((n) => n.startsWith(last));
+      if (matches.length === 1) {
+        const isDirEntry = listDir(cwd).find((e) => e.name === matches[0])?.kind === 'dir';
+        parts[parts.length - 1] = matches[0] + (isDirEntry ? '/' : '');
+        setInput(parts.join(' '));
+      } else if (matches.length > 1) {
+        setScroll((s) => [...s, { kind: 'lines', lines: [matches.join('  ')] }]);
+      }
+      return;
+    }
+  }
+
+  return (
+    <div
+      onClick={() => inputRef.current?.focus()}
+      className="font-mono text-sm text-[var(--text)] h-full overflow-hidden flex flex-col"
+    >
+      <div ref={scrollRef} className="flex-1 overflow-y-auto pr-4">
+        {scroll.map((item, i) => {
+          if (item.kind === 'echo') {
+            return (
+              <div key={i} className="flex gap-2">
+                <span className="text-[var(--primary)] whitespace-pre">{item.prompt}</span>
+                <span>{item.input}</span>
+              </div>
+            );
+          }
+          if (item.kind === 'lines') {
+            return item.lines.map((l, j) => (
+              <div key={`${i}-${j}`} className="whitespace-pre-wrap text-[var(--text-secondary)]">{l}</div>
+            ));
+          }
+          return (
+            <FileBrowser
+              key={i}
+              entries={item.entries}
+              highlightedFileIndex={activeLs && activeLs.cwd === item.cwd ? highlightFileIdx : null}
+              onOpen={(name) => exec(`cat ${name}`)}
+            />
+          );
+        })}
+      </div>
+      <form
+        onSubmit={(e) => { e.preventDefault(); exec(input); }}
+        className="flex items-center gap-2 pt-2"
+      >
+        <span className="text-[var(--primary)] whitespace-pre">{formatPrompt(cwd)}</span>
+        <input
+          ref={inputRef}
+          role="textbox"
+          aria-label="terminal input"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={onKeyDown}
+          className="bg-transparent flex-1 outline-none text-[var(--text)]"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </form>
+    </div>
+  );
+}
