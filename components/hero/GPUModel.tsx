@@ -11,11 +11,15 @@ function H100Mesh() {
   const { scene } = useGLTF('/models/h100.glb');
   useFrame((_, delta) => {
     if (!groupRef.current) return;
-    groupRef.current.rotation.y += delta * 0.35;
+    groupRef.current.rotation.y += delta * 0.4;
   });
+  // Outer group spins on Y; inner rotation X by π/2 lays the GPU horizontally
+  // (the GLB ships standing up on its bracket — local Y is the long axis).
   return (
-    <group ref={groupRef} scale={2.6} position={[0, -0.2, 0]}>
-      <primitive object={scene} />
+    <group ref={groupRef} scale={11} position={[0, 0, 0]}>
+      <group rotation={[Math.PI / 2, 0, 0]}>
+        <primitive object={scene} />
+      </group>
     </group>
   );
 }
@@ -23,10 +27,11 @@ function H100Mesh() {
 export function GPUModel() {
   return (
     <div className="w-full h-full" role="img" aria-label={GPU_LABEL}>
-      <Canvas camera={{ position: [0, 0.3, 4.5], fov: 38 }} dpr={[1, 2]}>
-        <ambientLight intensity={0.55} />
-        <pointLight position={[3, 4, 3]} intensity={1.0} />
-        <pointLight position={[-3, -2, 2]} intensity={0.5} color="#76b900" />
+      <Canvas camera={{ position: [0, 0.6, 3.4], fov: 42 }} dpr={[1, 2]}>
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[4, 5, 4]} intensity={1.6} />
+        <directionalLight position={[-4, -2, 3]} intensity={0.8} color="#76b900" />
+        <pointLight position={[2, 2, 4]} intensity={0.6} />
         <Suspense fallback={null}>
           <H100Mesh />
         </Suspense>
