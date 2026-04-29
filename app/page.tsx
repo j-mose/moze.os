@@ -1,24 +1,26 @@
 'use client';
 import { useState } from 'react';
-import { BootSequence } from '@/components/boot/BootSequence';
+import { useRouter } from 'next/navigation';
 import { Hero } from '@/components/hero/Hero';
-import { About } from '@/components/about/About';
-import { Work } from '@/components/work/Work';
-import { Stack } from '@/components/stack/Stack';
-import { Contact } from '@/components/contact/Contact';
-import { KonamiListener } from '@/components/easter-egg/KonamiListener';
+import { LaunchTransition } from '@/components/hero/LaunchTransition';
 
 export default function Home() {
-  const [booted, setBooted] = useState(false);
+  const router = useRouter();
+  const [launching, setLaunching] = useState(false);
+
+  function handleLaunch() {
+    if (launching) return;
+    setLaunching(true);
+  }
+
+  function handleTransitionComplete() {
+    router.push('/moze-os');
+  }
+
   return (
     <main>
-      {!booted && <BootSequence onComplete={() => setBooted(true)} />}
-      <Hero />
-      <About />
-      <Work />
-      <Stack />
-      <Contact />
-      <KonamiListener onMatch={() => alert('// MozeOS · root access denied · nice try')} />
+      <Hero launching={launching} onLaunch={handleLaunch} />
+      {launching && <LaunchTransition onComplete={handleTransitionComplete} />}
     </main>
   );
 }

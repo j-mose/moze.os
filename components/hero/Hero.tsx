@@ -3,17 +3,27 @@ import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
 import { ParticleNetwork } from './ParticleNetwork';
 import { GPUModelFallback } from './GPUModel';
-import { bootScript } from '@/components/boot/boot-script';
 
 const GPUModel = dynamic(() => import('./GPUModel').then((m) => m.GPUModel), {
   ssr: false,
   loading: () => <GPUModelFallback />,
 });
 
-export function Hero() {
+const HEADLINE = 'DevOps engineer at Massed Compute.';
+const SUBHEAD = 'Building self-healing automation for GPU cloud infrastructure.';
+
+type Props = {
+  launching?: boolean;
+  onLaunch?: () => void;
+};
+
+export function Hero({ launching = false, onLaunch }: Props) {
   return (
-    <section
+    <motion.section
       id="identity"
+      animate={launching ? { scale: 25, filter: 'blur(8px)' } : { scale: 1, filter: 'blur(0px)' }}
+      transition={{ duration: 0.7, ease: [0.7, 0.05, 0.85, 0.05] }}
+      style={{ transformOrigin: '50% 50%' }}
       className="relative min-h-screen w-full bg-[var(--bg)] text-[var(--text)] overflow-hidden flex flex-col justify-center px-6 md:px-16"
     >
       <ParticleNetwork />
@@ -33,7 +43,7 @@ export function Hero() {
           transition={{ delay: 0.2, duration: 0.6 }}
           className="text-4xl md:text-6xl font-medium tracking-tight leading-[1.05]"
         >
-          {bootScript.headline}
+          {HEADLINE}
         </motion.h1>
         <motion.p
           initial={{ opacity: 0 }}
@@ -41,30 +51,33 @@ export function Hero() {
           transition={{ delay: 0.5, duration: 0.6 }}
           className="font-mono text-sm md:text-base text-[var(--text-secondary)] mt-6 max-w-xl"
         >
-          {bootScript.subhead}
+          {SUBHEAD}
           <span className="inline-block w-[7px] h-[14px] bg-[var(--primary)] ml-1 align-[-2px] animate-[blink_1s_infinite]" />
         </motion.p>
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.2, duration: 0.6 }}
-          className="mt-12 font-mono text-xs text-[var(--text-secondary)] opacity-60"
+          className="mt-12"
         >
-          scroll ↓
+          <button
+            type="button"
+            onClick={onLaunch}
+            disabled={launching}
+            className="inline-flex items-center gap-2 font-mono text-sm px-5 py-2.5 border border-[var(--primary)] text-[var(--primary)] rounded hover:bg-[var(--primary)]/10 transition-colors disabled:opacity-50"
+          >
+            <span>$</span>
+            <span>launch mozeOS</span>
+            <span className="opacity-50">→</span>
+          </button>
         </motion.div>
       </div>
       <style jsx>{`
         @keyframes blink {
-          0%,
-          50% {
-            opacity: 1;
-          }
-          51%,
-          100% {
-            opacity: 0;
-          }
+          0%, 50% { opacity: 1; }
+          51%, 100% { opacity: 0; }
         }
       `}</style>
-    </section>
+    </motion.section>
   );
 }
