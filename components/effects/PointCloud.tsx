@@ -30,13 +30,21 @@ const VARIANT_COUNT: Record<PointCloudVariant, number> = {
 const LINE_DIST = 170;
 // Camera focal length used for the 2D perspective projection. Higher = flatter.
 const FOCAL = 700;
+// Constant z-offset applied to every point at projection time. Positive values
+// push the whole cloud away from the camera so it sits clearly behind UI text
+// and never feels like it's reaching out of the screen.
+const Z_BASE = 360;
+// Cap on per-point scale so even the nearest point can't grow large enough to
+// dominate the canvas. Range below: ~0.45 (far) → 1.05 (near).
+const MAX_SCALE = 1.05;
 
 function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
   const n = VARIANT_COUNT[variant];
   const cx = w / 2, cy = h / 2;
   const points: Point[] = [];
   if (variant === 'sphere') {
-    const radius = Math.min(w, h) * 0.32;
+    // Hollow sphere of stars: points distributed on a 3D shell.
+    const radius = Math.min(w, h) * 0.34;
     for (let i = 0; i < n; i++) {
       const phi = Math.acos(1 - 2 * (i + 0.5) / n);
       const theta = Math.PI * (1 + Math.sqrt(5)) * i;
@@ -44,54 +52,58 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
         x: cx + radius * Math.sin(phi) * Math.cos(theta),
         y: cy + radius * Math.sin(phi) * Math.sin(theta),
         z: radius * Math.cos(phi),
-        vx: (Math.random() - 0.5) * 0.2,
-        vy: (Math.random() - 0.5) * 0.2,
-        vz: (Math.random() - 0.5) * 0.2,
+        vx: (Math.random() - 0.5) * 0.15,
+        vy: (Math.random() - 0.5) * 0.15,
+        vz: (Math.random() - 0.5) * 0.15,
       });
     }
   } else if (variant === 'horizontal-drift') {
+    // Stars streaming sideways through a 3D band.
     for (let i = 0; i < n; i++) {
       points.push({
-        x: Math.random() * w,
-        y: cy + (Math.random() - 0.5) * h * 0.4,
-        z: (Math.random() - 0.5) * 200,
+        x: Math.random() * w * 1.2 - w * 0.1,
+        y: cy + (Math.random() - 0.5) * h * 0.6,
+        z: (Math.random() - 0.5) * 500,
         vx: 0.3 + Math.random() * 0.3,
         vy: (Math.random() - 0.5) * 0.1,
         vz: 0,
       });
     }
   } else if (variant === 'mirror') {
+    // Two echoing 3D clusters left and right.
     for (let i = 0; i < n; i++) {
       const left = i < n / 2;
       points.push({
-        x: (left ? cx * 0.6 : cx * 1.4) + (Math.random() - 0.5) * cx * 0.4,
-        y: cy + (Math.random() - 0.5) * h * 0.4,
-        z: (Math.random() - 0.5) * 180,
-        vx: (Math.random() - 0.5) * 0.2,
-        vy: (Math.random() - 0.5) * 0.2,
+        x: (left ? cx * 0.6 : cx * 1.4) + (Math.random() - 0.5) * cx * 0.5,
+        y: cy + (Math.random() - 0.5) * h * 0.6,
+        z: (Math.random() - 0.5) * 480,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: (Math.random() - 0.5) * 0.18,
         vz: 0,
       });
     }
   } else if (variant === 'cluster') {
+    // 3D ball-ish cluster around the screen center.
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
-      const r = Math.random() * Math.min(w, h) * 0.22;
+      const r = Math.random() * Math.min(w, h) * 0.28;
       points.push({
         x: cx + Math.cos(a) * r,
         y: cy + Math.sin(a) * r,
-        z: (Math.random() - 0.5) * 220,
-        vx: (Math.random() - 0.5) * 0.2,
-        vy: (Math.random() - 0.5) * 0.2,
+        z: (Math.random() - 0.5) * 520,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: (Math.random() - 0.5) * 0.18,
         vz: 0,
       });
     }
   } else {
-    // scattered + pulse share base layout
+    // scattered + pulse: stars in space, distributed throughout a 3D volume
+    // wider than the viewport so rotation reveals more depth.
     for (let i = 0; i < n; i++) {
       points.push({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        z: (Math.random() - 0.5) * 240,
+        x: cx + (Math.random() - 0.5) * w * 1.4,
+        y: cy + (Math.random() - 0.5) * h * 1.4,
+        z: (Math.random() - 0.5) * 700,
         vx: (Math.random() - 0.5) * 0.15,
         vy: (Math.random() - 0.5) * 0.15,
         vz: 0,
@@ -143,14 +155,14 @@ export function PointCloud({ variant, className }: Props) {
       const cx = w / 2;
 
       // Project each point through a y-rotation + 1-point perspective.
-      // proj.scale shrinks with rotated z so depth reads visually.
-      // Clamp the denominator so points just past the camera don't blow up.
+      // Z_BASE pushes the whole cloud away from the camera so it sits
+      // clearly behind the UI; MAX_SCALE caps the closest-point size.
       const proj = points.map((p) => {
         const px = p.x - cx;
         const rx = px * cosR - p.z * sinR;
-        const rz = px * sinR + p.z * cosR;
+        const rz = px * sinR + p.z * cosR + Z_BASE;
         const denom = Math.max(FOCAL + rz, FOCAL * 0.1);
-        const scale = FOCAL / denom;
+        const scale = Math.min(FOCAL / denom, MAX_SCALE);
         return {
           x: cx + rx * scale,
           y: p.y,
@@ -170,10 +182,10 @@ export function PointCloud({ variant, className }: Props) {
           if (d < LINE_DIST) {
             const phase = Math.sin(time * 0.0004 + (i + j) * 0.7);
             const depthAvg = (proj[i].scale + proj[j].scale) * 0.5;
-            const lineAlpha = (1 - d / LINE_DIST) * 0.22 * (0.55 + 0.45 * phase) * depthAvg;
+            const lineAlpha = (1 - d / LINE_DIST) * 0.14 * (0.55 + 0.45 * phase) * depthAvg;
             if (lineAlpha > 0.005) {
               ctx!.globalAlpha = lineAlpha;
-              ctx!.lineWidth = depthAvg * 0.9;
+              ctx!.lineWidth = depthAvg * 0.8;
               ctx!.beginPath();
               ctx!.moveTo(proj[i].x, proj[i].y);
               ctx!.lineTo(proj[j].x, proj[j].y);
@@ -184,14 +196,15 @@ export function PointCloud({ variant, className }: Props) {
       }
 
       // Draw points (closer = bigger + brighter; farther = smaller + dimmer).
+      // Alpha kept under ~0.7 so the cloud reads as background, not foreground.
       ctx!.fillStyle = primary;
       for (let i = 0; i < proj.length; i++) {
         const p = proj[i];
         let scale = p.scale;
         if (variant === 'pulse') scale *= 1 + 0.4 * Math.sin(time * 0.001);
-        ctx!.globalAlpha = Math.min(1, 0.55 + p.scale * 0.4);
+        ctx!.globalAlpha = Math.min(0.7, 0.25 + p.scale * 0.45);
         ctx!.beginPath();
-        ctx!.arc(p.x, p.y, 1.6 * scale, 0, Math.PI * 2);
+        ctx!.arc(p.x, p.y, 1.5 * scale, 0, Math.PI * 2);
         ctx!.fill();
       }
 
