@@ -6,8 +6,13 @@ vi.mock('@react-three/fiber', () => ({ Canvas: ({ children }: { children: React.
 vi.mock('@react-three/drei', () => ({}));
 
 describe('GPUModelFallback', () => {
-  it('renders an SVG fallback', () => {
+  it('renders an SVG fallback with role, label, and pin shapes', () => {
     const { container } = render(<GPUModelFallback />);
-    expect(container.querySelector('svg')).not.toBeNull();
+    const svg = container.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg?.getAttribute('role')).toBe('img');
+    expect(svg?.getAttribute('aria-label')).toBe('GPU module illustration');
+    expect(container.querySelectorAll('rect')).toHaveLength(9);
+    expect(svg?.textContent).toContain('NVIDIA');
   });
 });
