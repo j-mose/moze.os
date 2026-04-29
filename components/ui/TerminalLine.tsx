@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type Props = {
   text: string;
@@ -11,10 +11,15 @@ type Props = {
 
 export function TerminalLine({ text, msPerChar, instant = false, onDone, className }: Props) {
   const [shown, setShown] = useState(instant ? text.length : 0);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
 
   useEffect(() => {
     if (instant) {
-      onDone?.();
+      setShown(text.length);
+      onDoneRef.current?.();
       return;
     }
     let cancelled = false;
@@ -24,11 +29,13 @@ export function TerminalLine({ text, msPerChar, instant = false, onDone, classNa
       i += 1;
       setShown(i);
       if (i < text.length) setTimeout(tick, msPerChar);
-      else onDone?.();
+      else onDoneRef.current?.();
     }
     setTimeout(tick, msPerChar);
-    return () => { cancelled = true; };
-  }, [text, msPerChar, instant, onDone]);
+    return () => {
+      cancelled = true;
+    };
+  }, [text, msPerChar, instant]);
 
   return (
     <div data-testid="terminal-line" className={className} aria-hidden="true">
