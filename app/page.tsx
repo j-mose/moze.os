@@ -1,4 +1,5 @@
 import { Hero } from '@/components/hero/Hero';
+import { About } from '@/components/about/About';
 import { ThemeSwitcher } from '@/components/chrome/ThemeSwitcher';
 
 export default function Home() {
@@ -8,6 +9,7 @@ export default function Home() {
         <ThemeSwitcher />
       </div>
       <Hero />
+      <About />
     </main>
   );
 }
