@@ -22,6 +22,20 @@ type ScrollItem =
 const HISTORY_KEY = 'moze-history';
 const HISTORY_MAX = 50;
 
+const PHANTOM_COMMANDS = [
+  'ls',
+  'whoami',
+  'history',
+  'apt list',
+  'ps',
+  'ping moze',
+  'cat skills',
+  'cd projects',
+  'tree',
+  'help',
+];
+const PHANTOM_INTERVAL_MS = 2500;
+
 export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }: Props) {
   const [input, setInput] = useState('');
   const [scroll, setScroll] = useState<ScrollItem[]>([]);
@@ -32,6 +46,13 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { theme, setTheme } = useTheme();
+  const [phantomIdx, setPhantomIdx] = useState(0);
+
+  useEffect(() => {
+    if (input !== '') return;
+    const id = setInterval(() => setPhantomIdx((i) => (i + 1) % PHANTOM_COMMANDS.length), PHANTOM_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [input]);
 
   // Load persisted history
   useEffect(() => {
@@ -218,7 +239,8 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
-          className="bg-transparent flex-1 outline-none text-[var(--text)]"
+          placeholder={input === '' ? PHANTOM_COMMANDS[phantomIdx] : ''}
+          className="bg-transparent flex-1 outline-none text-[var(--text)] placeholder:text-[var(--text-secondary)]/50 placeholder:italic"
           autoComplete="off"
           spellCheck={false}
         />

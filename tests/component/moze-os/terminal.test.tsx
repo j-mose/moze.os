@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Terminal } from '@/components/moze-os/Terminal';
 import { ThemeProvider } from '@/lib/theme-provider';
@@ -69,5 +69,16 @@ describe('Terminal', () => {
     renderTerminal();
     await userEvent.type(screen.getByRole('textbox'), 'pwd{Enter}');
     expect(localStorage.getItem('moze-history')).toContain('pwd');
+  });
+
+  it('rotates phantom placeholder while input is empty', async () => {
+    vi.useFakeTimers();
+    renderTerminal();
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    const initial = input.placeholder;
+    expect(initial).not.toBe('');
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(input.placeholder).not.toBe(initial); // it has rotated
+    vi.useRealTimers();
   });
 });
