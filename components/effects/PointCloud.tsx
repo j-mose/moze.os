@@ -18,13 +18,18 @@ type Props = {
 type Point = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
 
 const VARIANT_COUNT: Record<PointCloudVariant, number> = {
-  sphere: 80,
-  scattered: 40,
-  'horizontal-drift': 50,
-  cluster: 30,
-  mirror: 60,
-  pulse: 40,
+  sphere: 120,
+  scattered: 90,
+  'horizontal-drift': 80,
+  cluster: 55,
+  mirror: 90,
+  pulse: 70,
 };
+
+// Distance threshold for drawing a connecting line between two points (px after projection).
+const LINE_DIST = 170;
+// Camera focal length used for the 2D perspective projection. Higher = flatter.
+const FOCAL = 700;
 
 function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
   const n = VARIANT_COUNT[variant];
@@ -49,7 +54,7 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
       points.push({
         x: Math.random() * w,
         y: cy + (Math.random() - 0.5) * h * 0.4,
-        z: 0,
+        z: (Math.random() - 0.5) * 200,
         vx: 0.3 + Math.random() * 0.3,
         vy: (Math.random() - 0.5) * 0.1,
         vz: 0,
@@ -61,7 +66,7 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
       points.push({
         x: (left ? cx * 0.6 : cx * 1.4) + (Math.random() - 0.5) * cx * 0.4,
         y: cy + (Math.random() - 0.5) * h * 0.4,
-        z: 0,
+        z: (Math.random() - 0.5) * 180,
         vx: (Math.random() - 0.5) * 0.2,
         vy: (Math.random() - 0.5) * 0.2,
         vz: 0,
@@ -70,11 +75,11 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
   } else if (variant === 'cluster') {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
-      const r = Math.random() * Math.min(w, h) * 0.18;
+      const r = Math.random() * Math.min(w, h) * 0.22;
       points.push({
         x: cx + Math.cos(a) * r,
         y: cy + Math.sin(a) * r,
-        z: 0,
+        z: (Math.random() - 0.5) * 220,
         vx: (Math.random() - 0.5) * 0.2,
         vy: (Math.random() - 0.5) * 0.2,
         vz: 0,
@@ -86,7 +91,7 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
       points.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        z: 0,
+        z: (Math.random() - 0.5) * 240,
         vx: (Math.random() - 0.5) * 0.15,
         vy: (Math.random() - 0.5) * 0.15,
         vz: 0,
@@ -131,35 +136,62 @@ export function PointCloud({ variant, className }: Props) {
       const h = canvas.clientHeight;
       ctx!.clearRect(0, 0, w, h);
 
-      // Draw lines first (behind points)
+      // Slow continuous y-axis rotation gives the cloud a 3D parallax feel.
+      const rot = time * 0.00018;
+      const cosR = Math.cos(rot);
+      const sinR = Math.sin(rot);
+      const cx = w / 2;
+
+      // Project each point through a y-rotation + 1-point perspective.
+      // proj.scale shrinks with rotated z so depth reads visually.
+      // Clamp the denominator so points just past the camera don't blow up.
+      const proj = points.map((p) => {
+        const px = p.x - cx;
+        const rx = px * cosR - p.z * sinR;
+        const rz = px * sinR + p.z * cosR;
+        const denom = Math.max(FOCAL + rz, FOCAL * 0.1);
+        const scale = FOCAL / denom;
+        return {
+          x: cx + rx * scale,
+          y: p.y,
+          scale,
+          rz,
+        };
+      });
+
+      // Lines first (behind points). Distance check against projected coords
+      // so connections feel like edges of a 3D shape, not 2D distances.
       ctx!.strokeStyle = primary;
-      for (let i = 0; i < points.length; i++) {
-        for (let j = i + 1; j < points.length; j++) {
-          const dx = points[i].x - points[j].x;
-          const dy = points[i].y - points[j].y;
+      for (let i = 0; i < proj.length; i++) {
+        for (let j = i + 1; j < proj.length; j++) {
+          const dx = proj[i].x - proj[j].x;
+          const dy = proj[i].y - proj[j].y;
           const d = Math.hypot(dx, dy);
-          if (d < 90) {
+          if (d < LINE_DIST) {
             const phase = Math.sin(time * 0.0004 + (i + j) * 0.7);
-            const lineAlpha = (1 - d / 90) * 0.18 * (0.6 + 0.4 * phase);
+            const depthAvg = (proj[i].scale + proj[j].scale) * 0.5;
+            const lineAlpha = (1 - d / LINE_DIST) * 0.22 * (0.55 + 0.45 * phase) * depthAvg;
             if (lineAlpha > 0.005) {
               ctx!.globalAlpha = lineAlpha;
+              ctx!.lineWidth = depthAvg * 0.9;
               ctx!.beginPath();
-              ctx!.moveTo(points[i].x, points[i].y);
-              ctx!.lineTo(points[j].x, points[j].y);
+              ctx!.moveTo(proj[i].x, proj[i].y);
+              ctx!.lineTo(proj[j].x, proj[j].y);
               ctx!.stroke();
             }
           }
         }
       }
 
-      // Draw points
+      // Draw points (closer = bigger + brighter; farther = smaller + dimmer).
       ctx!.fillStyle = primary;
-      ctx!.globalAlpha = 0.7;
-      for (const p of points) {
-        let scale = 1;
-        if (variant === 'pulse') scale = 1 + 0.5 * Math.sin(time * 0.001);
+      for (let i = 0; i < proj.length; i++) {
+        const p = proj[i];
+        let scale = p.scale;
+        if (variant === 'pulse') scale *= 1 + 0.4 * Math.sin(time * 0.001);
+        ctx!.globalAlpha = Math.min(1, 0.55 + p.scale * 0.4);
         ctx!.beginPath();
-        ctx!.arc(p.x, p.y, 1.3 * scale, 0, Math.PI * 2);
+        ctx!.arc(p.x, p.y, 1.6 * scale, 0, Math.PI * 2);
         ctx!.fill();
       }
 
