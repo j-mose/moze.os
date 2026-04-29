@@ -50,8 +50,8 @@ A fictional operating system metaphor that runs throughout the site as a unifyin
 > *Currently focused on eliminating operational toil — the kind of work that makes humans slower than the machines we maintain.*
 >
 > Skills (with footnote):
-> *Languages: Node · Python · Bash · SQL · Markdown¹*
-> *¹ markdown counts.*
+> *Languages: Node · Python · Bash · SQL · Markdown + English¹*
+> *¹ now compiles to code.*
 
 ### Palette
 Three themes, NVIDIA primary by default, switcher cycles to Mint then Cyan.
@@ -106,7 +106,7 @@ Theme is persisted in `localStorage` and applied via CSS custom properties on `<
 - Motif: 3D rotating database cylinder with rows reconciling.
 
 ### Stack
-- Languages: Node · Python · Bash · SQL · Markdown¹  *(¹ markdown counts.)*
+- Languages: Node · Python · Bash · SQL · Markdown + English¹  *(¹ now compiles to code.)*
 - AI-native tooling: Cursor · Claude Code · Perplexity
 - Infrastructure: Proxmox · Linux CLI · GitHub
 - Visual: 3D rotating polyhedron — a dodecahedron (12 faces). Six faces show real tool labels (Cursor, Claude Code, Perplexity, Proxmox, Linux CLI, GitHub); the remaining six show decorative `// ...` placeholder labels for visual rhythm.
@@ -241,15 +241,36 @@ type Project = {
 
 ---
 
-## 6. Plugin Integration
+## 6. Plugin Integration & Closed-Loop Build Strategy
 
-The implementation phase will use installed plugins/skills:
+Each visual section is built using a strict build → visually-verify → iterate → QA loop. The implementation plan calls these skills explicitly per task.
 
-- **`frontend-design`** — invoked by subagents while building each visual section (Hero, About, Work, Stack, Contact, side routes). Purpose: produce distinctive, polished UI that avoids generic AI-styled output.
-- **`playground`** — used to build the Self-Healing VM Restore interactive demo as a self-contained component embedded into the project card.
-- **`code-review`** — final QA pass per major component.
-- **`simplify`** — post-build cleanup pass.
-- **`github`** — repo creation, GitHub Pages/Vercel deploy automation.
+### Build phase (per section)
+- **`superpowers:test-driven-development`** — write component tests first, then implementation.
+- **`frontend-design`** — invoked at the start of each visual section (Hero, About, Work motifs, Stack, Contact, side routes) to produce distinctive, polished components instead of generic AI-styled output.
+- **`playground`** — used specifically to build the Self-Healing VM Restore interactive demo embedded inside the case-study card.
+- **`superpowers:dispatching-parallel-agents`** — for independent sections that share no state (e.g., Stack and Contact).
+
+### Visual verification phase (the closed loop)
+After each section is functionally complete, before marking it done:
+
+1. Run dev server in background (`npm run dev`).
+2. Playwright MCP (`mcp__playwright__browser_*`) navigates to the section anchor at `http://localhost:3000`.
+3. Take screenshots at two viewports (desktop 1440×900, mobile 390×844) in all three themes.
+4. The implementing agent reads the screenshots and evaluates them against the spec — spacing, hierarchy, motion timing, color balance, content fidelity.
+5. Interact in the browser: click the theme switcher, scroll-trigger animations, press `~` for the easter egg, watch the boot, confirm it *feels* right.
+6. Iterate code → screenshot → re-evaluate until visual fidelity matches the design intent.
+7. Lock in only when both component tests and visual evaluation pass.
+
+### QA phase (per section)
+- **`simplify`** — reviews changed code for reuse, quality, and efficiency; applies fixes.
+- **`code-review`** — audits the section against the spec and the project standards.
+- **`superpowers:verification-before-completion`** — runs all tests, type-check, lint, and Lighthouse CI; section is not "done" until all gates pass.
+
+### Throughout
+- **`superpowers:systematic-debugging`** — invoked whenever a behavior doesn't match expectation.
+- **`superpowers:receiving-code-review`** — for handling code-review feedback rigorously.
+- **`github`** — repo creation, branch protection, Vercel link, deploy automation.
 
 ---
 
