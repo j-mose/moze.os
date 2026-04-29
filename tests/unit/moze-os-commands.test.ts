@@ -176,8 +176,8 @@ describe('runCommand — lifecycle', () => {
 });
 
 describe('runCommand — theme', () => {
-  it('theme nvidia/mint/cyan all dispatch setTheme', () => {
-    for (const t of ['nvidia','mint','cyan']) {
+  it('theme red/nvidia/cyan all dispatch setTheme', () => {
+    for (const t of ['red','nvidia','cyan']) {
       const ctx = makeCtx();
       runCommand(`theme ${t}`, ctx);
       expect(ctx.setTheme).toHaveBeenCalledWith(t);
@@ -185,8 +185,8 @@ describe('runCommand — theme', () => {
   });
 
   it('bare theme prints current', () => {
-    const r = runCommand('theme', makeCtx({ getTheme: () => 'mint' }));
-    expect(r.lines.join('\n')).toMatch(/mint/);
+    const r = runCommand('theme', makeCtx({ getTheme: () => 'red' }));
+    expect(r.lines.join('\n')).toMatch(/red/);
   });
 
   it('invalid theme prints usage', () => {

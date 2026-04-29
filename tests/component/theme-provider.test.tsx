@@ -30,7 +30,7 @@ describe('ThemeProvider', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('nvidia');
   });
 
-  it('cycles nvidia → mint → cyan → nvidia', () => {
+  it('cycles nvidia → cyan → red → nvidia', () => {
     render(
       <ThemeProvider>
         <Probe />
@@ -38,9 +38,9 @@ describe('ThemeProvider', () => {
     );
     const btn = screen.getByTestId('cycle');
     act(() => btn.click());
-    expect(screen.getByTestId('theme').textContent).toBe('mint');
-    act(() => btn.click());
     expect(screen.getByTestId('theme').textContent).toBe('cyan');
+    act(() => btn.click());
+    expect(screen.getByTestId('theme').textContent).toBe('red');
     act(() => btn.click());
     expect(screen.getByTestId('theme').textContent).toBe('nvidia');
   });
@@ -52,7 +52,7 @@ describe('ThemeProvider', () => {
       </ThemeProvider>,
     );
     act(() => screen.getByTestId('cycle').click());
-    expect(localStorage.getItem('moze-theme')).toBe('mint');
+    expect(localStorage.getItem('moze-theme')).toBe('cyan');
   });
 
   it('reads from localStorage on mount', () => {

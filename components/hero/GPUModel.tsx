@@ -13,11 +13,11 @@ function H100Mesh() {
     if (!groupRef.current) return;
     groupRef.current.rotation.y += delta * 0.4;
   });
-  // Outer group spins on Y; inner rotation X by π/2 lays the GPU horizontally
-  // (the GLB ships standing up on its bracket — local Y is the long axis).
+  // Outer group spins on Y. Inner rotation lays the card horizontally with
+  // the broad face (top shroud) toward the camera at the neutral phase.
   return (
     <group ref={groupRef} scale={11} position={[0, 0, 0]}>
-      <group rotation={[Math.PI / 2, 0, 0]}>
+      <group rotation={[Math.PI / 2, 0, Math.PI / 2]}>
         <primitive object={scene} />
       </group>
     </group>

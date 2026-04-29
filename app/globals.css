@@ -18,10 +18,26 @@ body {
   background: var(--bg, #0a0a0a);
   color: var(--text, #fafafa);
   -webkit-font-smoothing: antialiased;
+  /* No body scrollbars — every full-screen page (hero, /moze-os, 404)
+     manages its own internal scrolling. Prevents the warp animation
+     from briefly showing scrollbars when the hero scales up. */
+  overflow: hidden;
 }
 
-/* Theme tokens — Phase B */
-:root, [data-theme='nvidia'] {
+/* Theme tokens — red is default. Mint removed in favor of red. */
+:root, [data-theme='red'] {
+  --bg: #0a0606;
+  --bg-elevated: #170d0d;
+  --text: #fafafa;
+  --text-secondary: #c0a8a8;
+  --border: #3a2727;
+  --primary: #ef4444;
+  --primary-glow: rgba(239, 68, 68, 0.35);
+  --secondary: #fafafa;
+  --accent: #fbbf24;
+}
+
+[data-theme='nvidia'] {
   --bg: #0a0a0a;
   --bg-elevated: #11111a;
   --text: #fafafa;
@@ -31,18 +47,6 @@ body {
   --primary-glow: rgba(118, 185, 0, 0.35);
   --secondary: #fafafa;
   --accent: #52525b;
-}
-
-[data-theme='mint'] {
-  --bg: #0a0a0f;
-  --bg-elevated: #11111a;
-  --text: #fafafa;
-  --text-secondary: #a8a8c0;
-  --border: #27272a;
-  --primary: #6ee7b7;
-  --primary-glow: rgba(110, 231, 183, 0.35);
-  --secondary: #a78bfa;
-  --accent: #facc15;
 }
 
 [data-theme='cyan'] {

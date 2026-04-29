@@ -182,7 +182,7 @@ export function PointCloud({ variant, className }: Props) {
           if (d < LINE_DIST) {
             const phase = Math.sin(time * 0.0004 + (i + j) * 0.7);
             const depthAvg = (proj[i].scale + proj[j].scale) * 0.5;
-            const lineAlpha = (1 - d / LINE_DIST) * 0.20 * (0.55 + 0.45 * phase) * depthAvg;
+            const lineAlpha = (1 - d / LINE_DIST) * 0.26 * (0.55 + 0.45 * phase) * depthAvg;
             if (lineAlpha > 0.005) {
               ctx!.globalAlpha = lineAlpha;
               ctx!.lineWidth = depthAvg * 0.8;
@@ -202,7 +202,7 @@ export function PointCloud({ variant, className }: Props) {
         const p = proj[i];
         let scale = p.scale;
         if (variant === 'pulse') scale *= 1 + 0.4 * Math.sin(time * 0.001);
-        ctx!.globalAlpha = Math.min(0.85, 0.4 + p.scale * 0.5);
+        ctx!.globalAlpha = Math.min(0.95, 0.5 + p.scale * 0.5);
         ctx!.beginPath();
         ctx!.arc(p.x, p.y, 1.5 * scale, 0, Math.PI * 2);
         ctx!.fill();

@@ -20,7 +20,7 @@ export type CommandResult = {
   directoryListing?: { name: string; kind: 'file' | 'dir' }[];
 };
 
-const VALID_THEMES: readonly Theme[] = ['nvidia', 'mint', 'cyan'];
+const VALID_THEMES: readonly Theme[] = ['red', 'nvidia', 'cyan'];
 
 const PUBLIC_COMMANDS = [
   'cd', 'ls', 'cat', 'pwd', 'tree', 'clear', 'help',
@@ -125,7 +125,7 @@ export function runCommand(input: string, ctx: CommandContext): CommandResult {
           '  navigation:  cd, ls, cat, pwd, tree',
           '  shortcuts:   whoami → about/me, history → about/story, apt list → skills,',
           '               ps → projects, ping moze → contact',
-          '  theme:       theme [nvidia|mint|cyan]',
+          '  theme:       theme [nvidia|red|cyan]',
           '  utility:     clear, help',
           '  lifecycle:   exit / shutdown / poweroff (back to hero), restart / reload',
           '',
@@ -150,7 +150,7 @@ export function runCommand(input: string, ctx: CommandContext): CommandResult {
     case 'theme': {
       const t = rest[0] as Theme | undefined;
       if (!t) return { lines: [`theme: ${ctx.getTheme()}`] };
-      if (!VALID_THEMES.includes(t)) return { lines: ['usage: theme [nvidia|mint|cyan]'] };
+      if (!VALID_THEMES.includes(t)) return { lines: ['usage: theme [nvidia|red|cyan]'] };
       ctx.setTheme(t);
       return { lines: [`theme set: ${t}`] };
     }

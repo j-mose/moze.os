@@ -1,8 +1,8 @@
 'use client';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 
-export type Theme = 'nvidia' | 'mint' | 'cyan';
-const ORDER: Theme[] = ['nvidia', 'mint', 'cyan'];
+export type Theme = 'red' | 'nvidia' | 'cyan';
+const ORDER: Theme[] = ['red', 'nvidia', 'cyan'];
 const STORAGE_KEY = 'moze-theme';
 
 type ThemeContextValue = {
