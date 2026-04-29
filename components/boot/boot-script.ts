@@ -2,9 +2,9 @@ export type BootSpeed = 'fast' | 'medium' | 'realistic';
 export type BootLine = { text: string; speed: BootSpeed };
 
 export const SPEED_MS_PER_CHAR: Record<BootSpeed, number> = {
-  fast: 15,
-  medium: 30,
-  realistic: 20,
+  fast: 30,
+  medium: 80,
+  realistic: 50,
 };
 
 export const bootScript = {

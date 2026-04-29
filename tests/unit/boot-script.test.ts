@@ -22,6 +22,6 @@ describe('boot-script', () => {
   it('totalBootDurationMs is bounded', () => {
     const ms = totalBootDurationMs();
     expect(ms).toBeGreaterThan(2000);
-    expect(ms).toBeLessThan(8000);
+    expect(ms).toBeLessThan(17000);
   });
 });
