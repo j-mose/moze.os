@@ -1,52 +1,34 @@
 'use client';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { Suspense, useRef, type PointerEvent, type RefObject } from 'react';
+import { Suspense, useRef } from 'react';
 import * as THREE from 'three';
 
 const GPU_LABEL = 'NVIDIA H100 GPU module';
 
-function H100Mesh({ mouseRef }: { mouseRef: RefObject<{ x: number; y: number }> }) {
+function H100Mesh() {
   const groupRef = useRef<THREE.Group>(null);
   const { scene } = useGLTF('/models/h100.glb');
   useFrame((_, delta) => {
     if (!groupRef.current) return;
-    groupRef.current.rotation.y += delta * 0.18;
-    groupRef.current.rotation.x = THREE.MathUtils.lerp(
-      groupRef.current.rotation.x,
-      -mouseRef.current.y * 0.3,
-      0.05,
-    );
-    groupRef.current.rotation.z = THREE.MathUtils.lerp(
-      groupRef.current.rotation.z,
-      mouseRef.current.x * 0.15,
-      0.05,
-    );
+    groupRef.current.rotation.y += delta * 0.35;
   });
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} scale={2.6} position={[0, -0.2, 0]}>
       <primitive object={scene} />
     </group>
   );
 }
 
 export function GPUModel() {
-  const mouseRef = useRef({ x: 0, y: 0 });
-  function onPointer(e: PointerEvent<HTMLDivElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    mouseRef.current = {
-      x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      y: ((e.clientY - rect.top) / rect.height) * 2 - 1,
-    };
-  }
   return (
-    <div onPointerMove={onPointer} className="w-full h-full" role="img" aria-label={GPU_LABEL}>
-      <Canvas camera={{ position: [0, 0.4, 4.2], fov: 42 }} dpr={[1, 2]}>
-        <ambientLight intensity={0.45} />
-        <pointLight position={[3, 4, 3]} intensity={0.9} />
-        <pointLight position={[-3, -2, 2]} intensity={0.4} color="#76b900" />
+    <div className="w-full h-full" role="img" aria-label={GPU_LABEL}>
+      <Canvas camera={{ position: [0, 0.3, 4.5], fov: 38 }} dpr={[1, 2]}>
+        <ambientLight intensity={0.55} />
+        <pointLight position={[3, 4, 3]} intensity={1.0} />
+        <pointLight position={[-3, -2, 2]} intensity={0.5} color="#76b900" />
         <Suspense fallback={null}>
-          <H100Mesh mouseRef={mouseRef} />
+          <H100Mesh />
         </Suspense>
       </Canvas>
     </div>

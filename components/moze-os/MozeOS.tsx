@@ -10,13 +10,10 @@ import { fsPathToUrlPath } from '@/lib/moze-os/prompt';
 import { BLACK_SCREEN_MS } from '@/lib/moze-os/boot-script';
 import { PointCloud, type PointCloudVariant } from '@/components/effects/PointCloud';
 
-function variantFor(openFile: string | null, _cwd: string): PointCloudVariant {
-  if (openFile === '/home/moze/about/me') return 'scattered';
-  if (openFile === '/home/moze/about/story') return 'horizontal-drift';
-  if (openFile === '/home/moze/skills') return 'sphere';
-  if (openFile === '/home/moze/contact') return 'mirror';
-  if (openFile === '/home/moze/now') return 'pulse';
-  if (openFile?.startsWith('/home/moze/projects/')) return 'cluster';
+function variantFor(_openFile: string | null, _cwd: string): PointCloudVariant {
+  // For now every page uses the same 'stars in space' field.
+  // Sphere/horizontal-drift/cluster/mirror/pulse variants remain in
+  // PointCloud.tsx for future per-page differentiation.
   return 'scattered';
 }
 
@@ -96,7 +93,7 @@ export function MozeOS({ initialFsPath, initialOpenFile }: Props) {
   return (
     <div className="h-screen w-screen flex flex-col bg-[var(--bg)] relative overflow-hidden">
       <PointCloud variant={variantFor(openFile, cwd)} className="!fixed inset-0 z-0" />
-      <div className="flex-1 grid grid-cols-[3fr_2fr] overflow-hidden relative z-10">
+      <div className="flex-1 grid grid-cols-[1fr_2fr] overflow-hidden relative z-10">
         <div className="px-6 py-6 overflow-hidden">
           <Terminal
             cwd={cwd}

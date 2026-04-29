@@ -1,4 +1,4 @@
-import { HOME, listDir, isDir, isFile, getNode, ROOT, type FsNode } from './filesystem';
+import { HOME, listDir, isDir, isFile, getNode, type FsNode } from './filesystem';
 import { resolvePath } from './filesystem';
 import { formatPrompt } from './prompt';
 import type { Theme } from '@/lib/theme-provider';
@@ -103,10 +103,14 @@ export function runCommand(input: string, ctx: CommandContext): CommandResult {
     }
 
     case 'tree': {
+      const target = arg ? resolvePath(arg, ctx.cwd) : ctx.cwd;
+      const node = getNode(target);
+      if (!node) return { lines: [`tree: ${arg}: No such file or directory`] };
+      if (node.kind !== 'dir') return { lines: [node.name] };
       const lines: string[] = [];
-      asciiTree(ROOT, '', true, lines);
-      // ROOT.name is "moze"; replace first line with ~ for clarity
-      lines[0] = '~/';
+      asciiTree(node, '', true, lines);
+      // First line is "<dirname>/"; replace with the tilde-relative path for clarity.
+      lines[0] = (target === HOME ? '~' : '~' + target.slice(HOME.length)) + '/';
       return { lines };
     }
 

@@ -103,6 +103,16 @@ describe('runCommand — standard', () => {
     expect(r.lines.join('\n')).toMatch(/projects/);
   });
 
+  it('tree from a subdir scopes to that subdir', () => {
+    const ctx = makeCtx({ cwd: '/home/moze/about' });
+    const r = runCommand('tree', ctx);
+    const out = r.lines.join('\n');
+    expect(out).toMatch(/me/);
+    expect(out).toMatch(/story/);
+    expect(out).not.toMatch(/projects/);
+    expect(out).not.toMatch(/skills/);
+  });
+
   it('clear calls ctx.clear', () => {
     const ctx = makeCtx();
     runCommand('clear', ctx);
