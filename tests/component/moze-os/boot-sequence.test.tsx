@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import { BootSequence } from '@/components/moze-os/BootSequence';
-import { bootScript, BOOT_LINE_INTERVAL_MS } from '@/lib/moze-os/boot-script';
+import { bootScript, BOOT_LINE_INTERVAL_MS, BOOT_PAUSE_AT_INDEX } from '@/lib/moze-os/boot-script';
 
 describe('BootSequence', () => {
   it('renders an early boot line on first tick', () => {
@@ -16,7 +16,8 @@ describe('BootSequence', () => {
     vi.useFakeTimers();
     const onComplete = vi.fn();
     render(<BootSequence onComplete={onComplete} />);
-    act(() => { vi.advanceTimersByTime(BOOT_LINE_INTERVAL_MS * (bootScript.length + 5) + 500); });
+    const totalPauses = Object.values(BOOT_PAUSE_AT_INDEX).reduce((s, n) => s + n, 0);
+    act(() => { vi.advanceTimersByTime(BOOT_LINE_INTERVAL_MS * (bootScript.length + 5) + totalPauses + 500); });
     expect(onComplete).toHaveBeenCalled();
     vi.useRealTimers();
   });

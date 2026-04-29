@@ -93,3 +93,14 @@ export const BOOT_HOLD_AFTER_MS = 200;
 export const BLACK_SCREEN_MS = 1500;
 export const LOGO_FADE_MS = 1200;
 export const LOGO_HOLD_MS = 800;
+
+// Indices in `bootScript` AFTER which the boot pauses for a longer beat.
+// Creates the "choppy real boot" feel — fast streaming, occasional hang.
+export const BOOT_PAUSE_AT_INDEX: Record<number, number> = {
+  4: 600,   // after the four [ok] mounting lines
+  18: 450,  // after the bash aliases
+  31: 700,  // after warming caches / GC pacified
+  46: 500,  // after rubber duck listening
+  61: 800,  // after notifications silenced
+  74: 600,  // after pre-flight checks
+};

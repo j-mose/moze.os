@@ -1,6 +1,5 @@
 'use client';
 import { projects } from '@/lib/content/projects';
-import { PointCloud } from '@/components/effects/PointCloud';
 
 type Props = { slug: string };
 
@@ -14,8 +13,7 @@ export function Project({ slug }: Props) {
     );
   }
   return (
-    <article className="relative h-full p-8 md:p-12 overflow-hidden">
-      <PointCloud variant="cluster" />
+    <article className="relative h-full p-8 md:p-12 overflow-y-auto">
       <div className="relative z-10 max-w-prose space-y-4">
         <div className="font-mono text-xs text-[var(--primary)]">~/projects/{p.slug}</div>
         <h2 className="text-2xl md:text-3xl font-medium tracking-tight">{p.title}</h2>

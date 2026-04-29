@@ -233,7 +233,16 @@ Shortcuts always update the URL (`pwd` becomes the target). For shortcuts that t
 
 `<closest>` uses a simple Levenshtein-1 / first-char heuristic across the command list (same approach as the existing easter-egg parser).
 
-### 6.6 Arrow keys / Tab / History
+### 6.6 Phantom command suggestions
+
+When the terminal input is empty and idle, cycle through example commands as **placeholder ("phantom") text** inside the input field. Greyed-out, italic-style, non-interactive — it disappears the moment the user presses any key, and reappears (resuming the cycle) after 2 seconds of input-empty idle time.
+
+- Cycle interval: ~2.5 s per phantom.
+- Cycle list (in order): `ls`, `whoami`, `history`, `apt list`, `ps`, `ping moze`, `cat skills`, `cd projects`, `tree`, `help`.
+- Implementation: standard `<input placeholder="...">` whose value rotates on a `setInterval` while `input === ''`. Native CSS placeholder styling already gives the greyed-out treatment; no custom overlay needed.
+- The `<StatusBar>` cheatsheet remains the durable reference; the phantom cycling is a softer, more discoverable hint.
+
+### 6.7 Arrow keys / Tab / History
 
 - **Up / Down with empty input:** highlight cycles through **file** entries (directories are skipped — to enter a directory, the user types `cd <name>`) in the most recent `ls` output rendered in the scroll-back. `cd` triggers an implicit `ls`, so right after a `cd` the highlight is automatically anchored to that directory's file list. Reverse-video on the highlighted name. `Enter` opens it (= `cat <name>`).
 - **Up / Down with non-empty input:** standard command-history navigation.

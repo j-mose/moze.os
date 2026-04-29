@@ -75,10 +75,12 @@ describe('Terminal', () => {
     vi.useFakeTimers();
     renderTerminal();
     const input = screen.getByRole('textbox') as HTMLInputElement;
+    // Let typing animation produce a non-empty placeholder, then capture it.
+    act(() => { vi.advanceTimersByTime(200); });
     const initial = input.placeholder;
     expect(initial).not.toBe('');
     act(() => { vi.advanceTimersByTime(3000); });
-    expect(input.placeholder).not.toBe(initial); // it has rotated
+    expect(input.placeholder).not.toBe(initial); // typing/holding/deleting state machine has progressed
     vi.useRealTimers();
   });
 });

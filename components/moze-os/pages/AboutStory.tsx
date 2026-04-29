@@ -1,11 +1,9 @@
 'use client';
 import { about } from '@/lib/content/about';
-import { PointCloud } from '@/components/effects/PointCloud';
 
 export function AboutStory() {
   return (
-    <article className="relative h-full p-8 md:p-12 overflow-hidden">
-      <PointCloud variant="horizontal-drift" />
+    <article className="relative h-full p-8 md:p-12 overflow-y-auto">
       <div className="relative z-10 max-w-prose space-y-6">
         <div className="font-mono text-xs text-[var(--primary)]">~/about/story</div>
         <h2 className="text-3xl md:text-4xl font-medium tracking-tight">story</h2>

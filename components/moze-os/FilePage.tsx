@@ -28,10 +28,11 @@ export function FilePage({ path }: Props) {
       {path && (
         <motion.div
           key={path}
-          initial={{ opacity: 0, x: 8 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: 8 }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
+          initial={{ opacity: 0, rotateY: -25, scale: 0.85, x: 60 }}
+          animate={{ opacity: 1, rotateY: 0, scale: 1, x: 0 }}
+          exit={{ opacity: 0, rotateY: 15, scale: 0.9, x: -30 }}
+          transition={{ duration: 0.7, ease: 'easeOut' }}
+          style={{ perspective: 1000 }}
           className="h-full"
           aria-live="polite"
         >

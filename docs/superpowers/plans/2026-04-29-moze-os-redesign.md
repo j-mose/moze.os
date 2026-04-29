@@ -3002,7 +3002,122 @@ git commit -m "chore(layout): drop providers and chrome no longer used by moze-o
 
 # PHASE J — QA & verification
 
-## Task 26: Visual verification (closed-loop)
+## Task 26: Phantom command suggestions in Terminal
+
+Modify `components/moze-os/Terminal.tsx` to cycle a list of placeholder ("phantom") commands as the input's `placeholder` attribute when input is empty. This gives users discoverable hints without committing any text.
+
+**Files:** modify `components/moze-os/Terminal.tsx`, modify `tests/component/moze-os/terminal.test.tsx`.
+
+- [ ] **Step 1: Add a failing test**
+
+Append inside the existing `describe('Terminal', ...)` block in `tests/component/moze-os/terminal.test.tsx`:
+
+```tsx
+  it('rotates phantom placeholder while input is empty', async () => {
+    vi.useFakeTimers();
+    renderTerminal();
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    const initial = input.placeholder;
+    expect(initial).not.toBe('');
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(input.placeholder).not.toBe(initial); // it has rotated
+    vi.useRealTimers();
+  });
+```
+
+Add `act` to the imports if not already present:
+
+```tsx
+import { render, screen, act } from '@testing-library/react';
+```
+
+- [ ] **Step 2: Run — confirm failure**
+
+```bash
+cd /Users/johnmosley/personal-webiste && npm test -- terminal.test
+```
+
+Expected: the new test fails (no placeholder yet).
+
+- [ ] **Step 3: Implement in Terminal.tsx**
+
+Add at the top of the file (with other constants):
+
+```tsx
+const PHANTOM_COMMANDS = [
+  'ls',
+  'whoami',
+  'history',
+  'apt list',
+  'ps',
+  'ping moze',
+  'cat skills',
+  'cd projects',
+  'tree',
+  'help',
+];
+const PHANTOM_INTERVAL_MS = 2500;
+```
+
+Inside the component, add state + an effect that rotates the index while `input === ''`:
+
+```tsx
+const [phantomIdx, setPhantomIdx] = useState(0);
+useEffect(() => {
+  if (input !== '') return;
+  const id = setInterval(() => setPhantomIdx((i) => (i + 1) % PHANTOM_COMMANDS.length), PHANTOM_INTERVAL_MS);
+  return () => clearInterval(id);
+}, [input]);
+```
+
+Update the `<input>` JSX to add `placeholder`:
+
+```tsx
+<input
+  ref={inputRef}
+  role="textbox"
+  aria-label="terminal input"
+  value={input}
+  onChange={(e) => setInput(e.target.value)}
+  onKeyDown={onKeyDown}
+  placeholder={input === '' ? PHANTOM_COMMANDS[phantomIdx] : ''}
+  className="bg-transparent flex-1 outline-none text-[var(--text)] placeholder:text-[var(--text-secondary)]/50 placeholder:italic"
+  autoComplete="off"
+  spellCheck={false}
+/>
+```
+
+(Tailwind `placeholder:` variants on the input set the greyed-italic placeholder treatment.)
+
+- [ ] **Step 4: Run — confirm pass**
+
+```bash
+npm test -- terminal.test
+```
+
+Expected: 8 passed (the original 7 plus the new phantom test).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add components/moze-os/Terminal.tsx tests/component/moze-os/terminal.test.tsx
+git commit -m "$(cat <<'EOF'
+feat(moze-os): add phantom command cycling as input placeholder
+
+When the terminal input is empty, rotate through example commands
+(ls, whoami, history, apt list, ps, ping moze, cat skills, cd
+projects, tree, help) as greyed-italic placeholder text on a 2.5s
+cycle. Disappears the moment the user types; resumes when input
+returns to empty.
+
+Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+EOF
+)"
+```
+
+---
+
+## Task 27: Visual verification (closed-loop)
 
 Run dev server, drive the site through Playwright MCP at multiple key states, iterate on any visual mismatches against the spec.
 
@@ -3039,7 +3154,7 @@ git commit -m "fix(moze-os): visual polish from closed-loop verification" [std-c
 
 ---
 
-## Task 27: Rewrite full-flow E2E
+## Task 28: Rewrite full-flow E2E
 
 **Files:** `tests/e2e/full-flow.spec.ts` (rewrite); `tests/e2e/a11y.spec.ts` (route updates).
 
@@ -3131,7 +3246,7 @@ git commit -m "test(e2e): rewrite full-flow + a11y for moze-os routes" [std-comm
 
 ---
 
-## Task 28: Final unit + typecheck + lint + build
+## Task 29: Final unit + typecheck + lint + build
 
 - [ ] **Step 1: Run everything**
 
@@ -3152,7 +3267,7 @@ git status
 
 ---
 
-## Task 29: Memory + handoff
+## Task 30: Memory + handoff
 
 - [ ] **Step 1: Save key facts to memory**
 

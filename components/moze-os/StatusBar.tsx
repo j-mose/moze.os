@@ -2,7 +2,12 @@
 import { useEffect, useState } from 'react';
 import { formatUptime } from '@/lib/format-uptime';
 
-const CHEATS = ['whoami', 'history', 'apt list', 'ps', 'ping moze', 'help'];
+const CHEATS = [
+  'cd', 'ls', 'cat', 'pwd', 'tree',
+  'whoami', 'history', 'apt list', 'ps', 'ping moze',
+  'theme nvidia|mint|cyan',
+  'clear', 'help', 'restart', 'shutdown',
+];
 
 export function StatusBar() {
   const [uptime, setUptime] = useState(0);

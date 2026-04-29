@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { bootScript, BOOT_LINE_INTERVAL_MS, BOOT_HOLD_AFTER_MS } from '@/lib/moze-os/boot-script';
+import { bootScript, BOOT_LINE_INTERVAL_MS, BOOT_HOLD_AFTER_MS, BOOT_PAUSE_AT_INDEX } from '@/lib/moze-os/boot-script';
 
 type Props = { onComplete: () => void };
 
@@ -27,7 +27,8 @@ export function BootSequence({ onComplete }: Props) {
       i += 1;
       setShown(i);
       if (i < bootScript.length) {
-        setTimeout(tick, BOOT_LINE_INTERVAL_MS);
+        const extraPause = BOOT_PAUSE_AT_INDEX[i - 1] ?? 0;
+        setTimeout(tick, BOOT_LINE_INTERVAL_MS + extraPause);
       } else {
         setTimeout(finish, BOOT_HOLD_AFTER_MS);
       }

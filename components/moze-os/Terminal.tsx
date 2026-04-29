@@ -34,7 +34,11 @@ const PHANTOM_COMMANDS = [
   'tree',
   'help',
 ];
-const PHANTOM_INTERVAL_MS = 2500;
+const TYPE_MS = 80;
+const BACKSPACE_MS = 40;
+const HOLD_MS = 2500;
+
+type PhantomMode = 'typing' | 'holding' | 'deleting';
 
 export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }: Props) {
   const [input, setInput] = useState('');
@@ -47,12 +51,45 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
   const scrollRef = useRef<HTMLDivElement>(null);
   const { theme, setTheme } = useTheme();
   const [phantomIdx, setPhantomIdx] = useState(0);
+  const [phantomText, setPhantomText] = useState('');
+  const [phantomMode, setPhantomMode] = useState<PhantomMode>('typing');
 
   useEffect(() => {
-    if (input !== '') return;
-    const id = setInterval(() => setPhantomIdx((i) => (i + 1) % PHANTOM_COMMANDS.length), PHANTOM_INTERVAL_MS);
-    return () => clearInterval(id);
-  }, [input]);
+    if (input !== '') {
+      setPhantomText('');
+      setPhantomMode('typing');
+      return;
+    }
+    let cancelled = false;
+    const target = PHANTOM_COMMANDS[phantomIdx];
+    if (phantomMode === 'typing') {
+      if (phantomText.length < target.length) {
+        const t = setTimeout(() => {
+          if (!cancelled) setPhantomText(target.slice(0, phantomText.length + 1));
+        }, TYPE_MS);
+        return () => { cancelled = true; clearTimeout(t); };
+      }
+      const t = setTimeout(() => { if (!cancelled) setPhantomMode('holding'); }, 0);
+      return () => { cancelled = true; clearTimeout(t); };
+    }
+    if (phantomMode === 'holding') {
+      const t = setTimeout(() => { if (!cancelled) setPhantomMode('deleting'); }, HOLD_MS);
+      return () => { cancelled = true; clearTimeout(t); };
+    }
+    // deleting
+    if (phantomText.length > 0) {
+      const t = setTimeout(() => {
+        if (!cancelled) setPhantomText(phantomText.slice(0, -1));
+      }, BACKSPACE_MS);
+      return () => { cancelled = true; clearTimeout(t); };
+    }
+    const t = setTimeout(() => {
+      if (cancelled) return;
+      setPhantomIdx((i) => (i + 1) % PHANTOM_COMMANDS.length);
+      setPhantomMode('typing');
+    }, 200);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [input, phantomIdx, phantomMode, phantomText]);
 
   // Load persisted history
   useEffect(() => {
@@ -93,6 +130,16 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
     const echo: ScrollItem = { kind: 'echo', prompt: formatPrompt(cwd), input: raw };
     if (!trimmed) {
       setScroll((s) => [...s, echo]);
+      return;
+    }
+    // Special-case clear: wipe scroll WITHOUT echoing the clear command itself.
+    if (trimmed === 'clear') {
+      setScroll([]);
+      const nextHist = [...history, raw];
+      setHistory(nextHist);
+      persistHistory(nextHist);
+      setHistoryIdx(null);
+      setInput('');
       return;
     }
     const result = runCommand(raw, {
@@ -202,7 +249,7 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
       onClick={() => inputRef.current?.focus()}
       className="font-mono text-sm text-[var(--text)] h-full overflow-hidden flex flex-col"
     >
-      <div ref={scrollRef} className="flex-1 overflow-y-auto pr-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto pr-4 flex flex-col">
         {scroll.map((item, i) => {
           if (item.kind === 'echo') {
             return (
@@ -226,25 +273,25 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
             />
           );
         })}
+        <form
+          onSubmit={(e) => { e.preventDefault(); exec(input); }}
+          className="flex items-center gap-2"
+        >
+          <span className="text-[var(--primary)] whitespace-pre">{formatPrompt(cwd)}</span>
+          <input
+            ref={inputRef}
+            role="textbox"
+            aria-label="terminal input"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={input === '' ? phantomText : ''}
+            className="bg-transparent flex-1 outline-none text-[var(--text)] placeholder:text-[var(--text-secondary)]/50 placeholder:italic"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </form>
       </div>
-      <form
-        onSubmit={(e) => { e.preventDefault(); exec(input); }}
-        className="flex items-center gap-2 pt-2"
-      >
-        <span className="text-[var(--primary)] whitespace-pre">{formatPrompt(cwd)}</span>
-        <input
-          ref={inputRef}
-          role="textbox"
-          aria-label="terminal input"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={input === '' ? PHANTOM_COMMANDS[phantomIdx] : ''}
-          className="bg-transparent flex-1 outline-none text-[var(--text)] placeholder:text-[var(--text-secondary)]/50 placeholder:italic"
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </form>
     </div>
   );
 }

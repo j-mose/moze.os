@@ -34,3 +34,15 @@ test-results/
 
 # Superpowers
 .superpowers/
+
+# Playwright MCP scratch
+.playwright-mcp/
+
+# Local visual-verification screenshots (scratch artifacts, don't commit)
+/*.png
+/*.jpg
+!/public/**
+!/docs/**
+
+# Heavy GLB experiments — keep small models only
+/public/models/geforce_rtx_4090_founders_edition.glb

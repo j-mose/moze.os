@@ -8,6 +8,17 @@ import { FilePage } from './FilePage';
 import { StatusBar } from './StatusBar';
 import { fsPathToUrlPath } from '@/lib/moze-os/prompt';
 import { BLACK_SCREEN_MS } from '@/lib/moze-os/boot-script';
+import { PointCloud, type PointCloudVariant } from '@/components/effects/PointCloud';
+
+function variantFor(openFile: string | null, _cwd: string): PointCloudVariant {
+  if (openFile === '/home/moze/about/me') return 'scattered';
+  if (openFile === '/home/moze/about/story') return 'horizontal-drift';
+  if (openFile === '/home/moze/skills') return 'sphere';
+  if (openFile === '/home/moze/contact') return 'mirror';
+  if (openFile === '/home/moze/now') return 'pulse';
+  if (openFile?.startsWith('/home/moze/projects/')) return 'cluster';
+  return 'scattered';
+}
 
 type Phase = 'boot' | 'black' | 'logo' | 'terminal';
 type Props = {
@@ -44,23 +55,24 @@ export function MozeOS({ initialFsPath, initialOpenFile }: Props) {
     }
   }, [phase]);
 
-  // Sync cwd with URL
-  const updateCwd = useCallback(
-    (path: string) => {
-      setCwd(path);
-      router.push(fsPathToUrlPath(path));
-    },
-    [router],
-  );
+  // Local cwd updates don't change the URL — only file-open does.
+  // Syncing the URL on every cd would re-render the catch-all route and
+  // reset the terminal's scroll state, which feels broken.
+  const updateCwd = useCallback((path: string) => {
+    setCwd(path);
+  }, []);
 
-  const updateOpenFile = useCallback(
-    (path: string) => {
-      setOpenFile(path);
-      // also update URL to the file
-      router.push(fsPathToUrlPath(path));
-    },
-    [router],
-  );
+  // Opening a file updates state, snaps cwd to the file's parent dir, and
+  // updates the URL bar via history.replaceState (NOT router.replace, which
+  // would remount the catch-all route's Suspense boundary and wipe scroll).
+  const updateOpenFile = useCallback((path: string) => {
+    setOpenFile(path);
+    const parent = path.split('/').slice(0, -1).join('/');
+    setCwd(parent);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', fsPathToUrlPath(path));
+    }
+  }, []);
 
   const handleShutdown = useCallback(() => {
     setTimeout(() => router.push('/'), 600);
@@ -82,8 +94,9 @@ export function MozeOS({ initialFsPath, initialOpenFile }: Props) {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[var(--bg)]">
-      <div className="flex-1 grid grid-cols-[3fr_2fr] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[var(--bg)] relative overflow-hidden">
+      <PointCloud variant={variantFor(openFile, cwd)} className="!fixed inset-0 z-0" />
+      <div className="flex-1 grid grid-cols-[3fr_2fr] overflow-hidden relative z-10">
         <div className="px-6 py-6 overflow-hidden">
           <Terminal
             cwd={cwd}

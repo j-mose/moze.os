@@ -1,6 +1,5 @@
 'use client';
 import { stack } from '@/lib/content/stack';
-import { PointCloud } from '@/components/effects/PointCloud';
 
 function Pills({ items, accentVar }: { items: readonly string[]; accentVar: string }) {
   return (
@@ -20,8 +19,7 @@ function Pills({ items, accentVar }: { items: readonly string[]; accentVar: stri
 
 export function Skills() {
   return (
-    <article className="relative h-full p-8 md:p-12 overflow-hidden">
-      <PointCloud variant="sphere" />
+    <article className="relative h-full p-8 md:p-12 overflow-y-auto">
       <div className="relative z-10 space-y-6">
         <div className="font-mono text-xs text-[var(--primary)]">~/skills</div>
         <h2 className="text-3xl md:text-4xl font-medium tracking-tight">skills</h2>

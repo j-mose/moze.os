@@ -22,7 +22,7 @@ export function Hero({ launching = false, onLaunch }: Props) {
     <motion.section
       id="identity"
       animate={launching ? { scale: 25, filter: 'blur(8px)' } : { scale: 1, filter: 'blur(0px)' }}
-      transition={{ duration: 0.7, ease: [0.7, 0.05, 0.85, 0.05] }}
+      transition={{ duration: 1.4, ease: [0.7, 0.05, 0.85, 0.05] }}
       style={{ transformOrigin: '50% 50%' }}
       className="relative min-h-screen w-full bg-[var(--bg)] text-[var(--text)] overflow-hidden flex flex-col justify-center px-6 md:px-16"
     >
