@@ -80,6 +80,11 @@ export function runCommand(input: string, ctx: CommandContext): CommandResult {
         ctx.setCwd(HOME);
         return { lines: [] };
       }
+      // Reject absolute paths outside the jail with bash-faithful error
+      // (resolvePath would otherwise silently clamp them to HOME).
+      if (arg.startsWith('/') && arg !== HOME && !arg.startsWith(HOME + '/')) {
+        return { lines: [`cd: ${arg}: No such file or directory`] };
+      }
       const target = resolvePath(arg, ctx.cwd);
       if (isFile(target)) return { lines: [`cd: ${arg}: Not a directory`] };
       if (!isDir(target)) return { lines: [`cd: ${arg}: No such file or directory`] };

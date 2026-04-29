@@ -54,6 +54,31 @@ describe('runCommand — standard', () => {
     expect(r.lines.join('\n')).toMatch(/No such file or directory/);
   });
 
+  it('cd to absolute path outside HOME errors like bash', () => {
+    const ctx = makeCtx();
+    const r = runCommand('cd /etc', ctx);
+    expect(r.lines.join('\n')).toMatch(/No such file or directory/);
+    expect(ctx.setCwd).not.toHaveBeenCalled();
+  });
+
+  it('cd to absolute path inside HOME succeeds', () => {
+    const ctx = makeCtx();
+    runCommand('cd /home/moze/about', ctx);
+    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze/about');
+  });
+
+  it('cd .. from HOME stays at HOME silently', () => {
+    const ctx = makeCtx({ cwd: '/home/moze' });
+    runCommand('cd ..', ctx);
+    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze');
+  });
+
+  it('cd ~ from a subdir returns to HOME', () => {
+    const ctx = makeCtx({ cwd: '/home/moze/about' });
+    runCommand('cd ~', ctx);
+    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze');
+  });
+
   it('cat opens file', () => {
     const ctx = makeCtx({ cwd: '/home/moze' });
     const r = runCommand('cat skills', ctx);
