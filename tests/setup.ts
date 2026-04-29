@@ -50,3 +50,17 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 });
+
+Object.defineProperty(window, 'IntersectionObserver', {
+  writable: true,
+  value: class IntersectionObserver {
+    callback: IntersectionObserverCallback;
+    constructor(cb: IntersectionObserverCallback, _options?: IntersectionObserverInit) {
+      this.callback = cb;
+    }
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+    takeRecords = vi.fn(() => [] as IntersectionObserverEntry[]);
+  },
+});
