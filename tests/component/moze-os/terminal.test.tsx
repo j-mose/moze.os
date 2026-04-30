@@ -11,6 +11,7 @@ function renderTerminal(props: Partial<Parameters<typeof Terminal>[0]> = {}) {
         cwd="/home/moze"
         setCwd={() => {}}
         openFile={() => {}}
+        openFilePath={null}
         closeFile={() => {}}
         shutdown={() => {}}
         restart={() => {}}
@@ -31,15 +32,15 @@ describe('Terminal', () => {
   it('runs ls and shows entries', async () => {
     renderTerminal();
     await userEvent.type(screen.getByRole('textbox'), 'ls{Enter}');
-    expect(screen.getByText('about/')).toBeInTheDocument();
+    expect(screen.getByText('projects/')).toBeInTheDocument();
     expect(screen.getByText('skills')).toBeInTheDocument();
   });
 
   it('cd updates cwd via the prop', async () => {
     const setCwd = vi.fn();
     renderTerminal({ setCwd });
-    await userEvent.type(screen.getByRole('textbox'), 'cd about{Enter}');
-    expect(setCwd).toHaveBeenCalledWith('/home/moze/about');
+    await userEvent.type(screen.getByRole('textbox'), 'cd projects{Enter}');
+    expect(setCwd).toHaveBeenCalledWith('/home/moze/projects');
   });
 
   it('cat opens file via the prop', async () => {

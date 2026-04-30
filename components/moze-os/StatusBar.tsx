@@ -4,9 +4,9 @@ import { formatUptime } from '@/lib/format-uptime';
 
 const CHEATS = [
   'cd', 'ls', 'cat', 'pwd', 'tree',
-  'whoami', 'history', 'apt list', 'ps', 'ping moze',
-  'theme nvidia|red|cyan',
-  'clear', 'help', 'restart', 'shutdown',
+  'whoami', 'apt list', 'ps', 'ping moze',
+  'theme nvidia|red|cyan|pink',
+  'close (esc)', 'clear', 'help', 'restart', 'shutdown',
 ];
 
 export function StatusBar() {

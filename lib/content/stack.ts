@@ -1,5 +1,5 @@
 export const stack = {
-  languages: ['Node', 'Python', 'Bash', 'SQL', 'Markdown + English'],
+  languages: ['Node', 'Python', 'Bash', 'SQL', 'Markdown + English (yes, really)'],
   languagesFootnote: 'now compiles to code.',
   aiTools: ['Cursor', 'Claude Code', 'Perplexity'],
   infra: ['Proxmox', 'Linux CLI', 'GitHub'],

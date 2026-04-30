@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const ROUTES = ['/', '/now', '/__non-existent'];
+const ROUTES = ['/', '/__non-existent'];
 
 for (const route of ROUTES) {
   test(`a11y: ${route}`, async ({ page }) => {

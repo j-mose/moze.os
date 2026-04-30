@@ -1,6 +1,6 @@
 export const about = {
   paragraph:
-    'Behavioral neuroscience major (pre-med) turned computer scientist. Graduated KU, December 2025. Watched the AI sector shift mid-degree and decided GPU cloud infrastructure was where the interesting problems would land.',
+    'Currently a DevOps engineer at Massed Compute, building the automation and observability that keep a fleet of GPU servers running AI workloads at scale. Graduated from KU with a degree in Computer Science.',
   philosophy:
     "Humans' time is best spent innovating and creating, not on tedious repetitive work. Automation frees people to use their gifts where humans are still uniquely valuable.",
   timeline: [

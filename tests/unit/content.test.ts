@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { about } from '@/lib/content/about';
 import { projects } from '@/lib/content/projects';
 import { stack } from '@/lib/content/stack';
-import { now } from '@/lib/content/now';
 
 describe('content modules', () => {
   it('about has paragraph and timeline', () => {
@@ -37,8 +36,4 @@ describe('content modules', () => {
     expect(stack.infra).toContain('Proxmox');
   });
 
-  it('now has a list', () => {
-    expect(Array.isArray(now.items)).toBe(true);
-    expect(now.lastUpdated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  });
 });

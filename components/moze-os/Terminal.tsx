@@ -9,6 +9,7 @@ type Props = {
   cwd: string;
   setCwd: (path: string) => void;
   openFile: (path: string) => void;
+  openFilePath: string | null;
   closeFile: () => void;
   shutdown: () => void;
   restart: () => void;
@@ -25,7 +26,6 @@ const HISTORY_MAX = 50;
 const PHANTOM_COMMANDS = [
   'ls',
   'whoami',
-  'history',
   'apt list',
   'ps',
   'ping moze',
@@ -40,7 +40,7 @@ const HOLD_MS = 2500;
 
 type PhantomMode = 'typing' | 'holding' | 'deleting';
 
-export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }: Props) {
+export function Terminal({ cwd, setCwd, openFile, openFilePath, closeFile, shutdown, restart }: Props) {
   const [input, setInput] = useState('');
   const [scroll, setScroll] = useState<ScrollItem[]>([]);
   const [history, setHistory] = useState<string[]>([]);
@@ -132,9 +132,11 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
       setScroll((s) => [...s, echo]);
       return;
     }
-    // Special-case clear: wipe scroll WITHOUT echoing the clear command itself.
+    // Special-case clear: wipe scroll WITHOUT echoing the clear command itself,
+    // and also close any open file panel so 'clear' returns to a true blank slate.
     if (trimmed === 'clear') {
       setScroll([]);
+      closeFile();
       const nextHist = [...history, raw];
       setHistory(nextHist);
       persistHistory(nextHist);
@@ -223,8 +225,18 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
       return;
     }
     if (e.key === 'Escape') {
+      // Esc cascades: if you're typing, just clear the input.
+      // Otherwise, if a file panel is open, close it.
+      // Otherwise, drop the file-row highlight.
+      if (input !== '') {
+        setInput('');
+        return;
+      }
+      if (openFilePath) {
+        closeFile();
+        return;
+      }
       setHighlightFileIdx(null);
-      setInput('');
       return;
     }
     if (e.key === 'Tab') {
@@ -250,29 +262,37 @@ export function Terminal({ cwd, setCwd, openFile, closeFile, shutdown, restart }
       className="font-mono text-sm text-[var(--text)] h-full overflow-hidden flex flex-col"
     >
       <div ref={scrollRef} className="flex-1 overflow-y-auto pr-4 flex flex-col">
-        {scroll.map((item, i) => {
-          if (item.kind === 'echo') {
+        {(() => {
+          // Only the most recent ls block gets the arrow-key highlight; older ls
+          // blocks in the scrollback freeze without one.
+          let lastLsIdx = -1;
+          for (let i = scroll.length - 1; i >= 0; i--) {
+            if (scroll[i].kind === 'ls') { lastLsIdx = i; break; }
+          }
+          return scroll.map((item, i) => {
+            if (item.kind === 'echo') {
+              return (
+                <div key={i} className="flex gap-2">
+                  <span className="text-[var(--primary)] whitespace-pre">{item.prompt}</span>
+                  <span>{item.input}</span>
+                </div>
+              );
+            }
+            if (item.kind === 'lines') {
+              return item.lines.map((l, j) => (
+                <div key={`${i}-${j}`} className="whitespace-pre-wrap text-[var(--text-secondary)]">{l}</div>
+              ));
+            }
             return (
-              <div key={i} className="flex gap-2">
-                <span className="text-[var(--primary)] whitespace-pre">{item.prompt}</span>
-                <span>{item.input}</span>
-              </div>
+              <FileBrowser
+                key={i}
+                entries={item.entries}
+                highlightedFileIndex={i === lastLsIdx ? highlightFileIdx : null}
+                onOpen={(name) => exec(`cat ${name}`)}
+              />
             );
-          }
-          if (item.kind === 'lines') {
-            return item.lines.map((l, j) => (
-              <div key={`${i}-${j}`} className="whitespace-pre-wrap text-[var(--text-secondary)]">{l}</div>
-            ));
-          }
-          return (
-            <FileBrowser
-              key={i}
-              entries={item.entries}
-              highlightedFileIndex={activeLs && activeLs.cwd === item.cwd ? highlightFileIdx : null}
-              onOpen={(name) => exec(`cat ${name}`)}
-            />
-          );
-        })}
+          });
+        })()}
         <form
           onSubmit={(e) => { e.preventDefault(); exec(input); }}
           className="flex items-center gap-2"

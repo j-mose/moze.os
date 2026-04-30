@@ -8,9 +8,9 @@ describe('FilePage', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('renders AboutMe for /home/moze/about/me', () => {
-    render(<FilePage path="/home/moze/about/me" />);
-    expect(screen.getByRole('heading', { name: /me/i })).toBeInTheDocument();
+  it('renders AboutMe for /home/moze/about', () => {
+    render(<FilePage path="/home/moze/about" />);
+    expect(screen.getByRole('heading', { name: /moze/i })).toBeInTheDocument();
   });
 
   it('renders Skills for /home/moze/skills', () => {

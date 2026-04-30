@@ -5,8 +5,8 @@ import { AboutMe } from '@/components/moze-os/pages/AboutMe';
 describe('AboutMe', () => {
   it('renders headline and paragraph', () => {
     render(<AboutMe />);
-    expect(screen.getByRole('heading', { name: /me/i })).toBeInTheDocument();
-    expect(screen.getByText(/Behavioral neuroscience/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /moze/i })).toBeInTheDocument();
+    expect(screen.getByText(/DevOps engineer at Massed Compute/i)).toBeInTheDocument();
   });
 
   it('contains a photo placeholder', () => {

@@ -10,6 +10,9 @@ export default function Home() {
 
   function handleLaunch() {
     if (launching) return;
+    // A fresh launch from the hero should always show the boot sequence,
+    // even if the user has visited mozeOS earlier in this tab session.
+    if (typeof window !== 'undefined') sessionStorage.removeItem('moze-booted');
     setLaunching(true);
   }
 

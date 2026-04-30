@@ -13,18 +13,10 @@ export const ROOT: FsNode = {
   name: 'moze',
   kind: 'dir',
   children: [
-    {
-      name: 'about',
-      kind: 'dir',
-      children: [
-        { name: 'me', kind: 'file' },
-        { name: 'story', kind: 'file' },
-      ],
-    },
+    { name: 'about', kind: 'file' },
     { name: 'skills', kind: 'file' },
     { name: 'projects', kind: 'dir', children: projectFiles },
     { name: 'contact', kind: 'file' },
-    { name: 'now', kind: 'file' },
   ],
 };
 

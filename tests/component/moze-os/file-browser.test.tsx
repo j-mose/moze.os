@@ -6,7 +6,7 @@ const ENTRIES = [
   { name: 'about', kind: 'dir' as const },
   { name: 'projects', kind: 'dir' as const },
   { name: 'skills', kind: 'file' as const },
-  { name: 'now', kind: 'file' as const },
+  { name: 'contact', kind: 'file' as const },
 ];
 
 describe('FileBrowser', () => {
@@ -17,10 +17,10 @@ describe('FileBrowser', () => {
   });
 
   it('highlights only the file at the given file index', () => {
-    // file index 0 = first FILE in entries (skills); index 1 = now
+    // file index 0 = first FILE in entries (skills); index 1 = contact
     const { container } = render(<FileBrowser entries={ENTRIES} highlightedFileIndex={1} onOpen={() => {}} />);
     const highlighted = container.querySelector('[data-highlighted="true"]');
-    expect(highlighted?.textContent).toBe('now');
+    expect(highlighted?.textContent).toBe('contact');
   });
 
   it('calls onOpen for the file at the given index', () => {

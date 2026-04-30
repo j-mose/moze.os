@@ -1,23 +1,29 @@
 'use client';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { Suspense, useRef } from 'react';
+import { Suspense, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
 const GPU_LABEL = 'NVIDIA H100 GPU module';
 
-function H100Mesh() {
-  const groupRef = useRef<THREE.Group>(null);
+function H100Mesh({
+  groupRef,
+  draggingRef,
+}: {
+  groupRef: RefObject<THREE.Group | null>;
+  draggingRef: RefObject<boolean>;
+}) {
   const { scene } = useGLTF('/models/h100.glb');
   useFrame((_, delta) => {
     if (!groupRef.current) return;
+    if (draggingRef.current) return;
     groupRef.current.rotation.y += delta * 0.4;
   });
   // Outer group spins on Y. Inner rotation lays the card so the long axis
   // is horizontal (across the screen) AND the broad rectangular face
   // points toward the camera at the neutral phase of the spin.
   return (
-    <group ref={groupRef} scale={11} position={[0, 0, 0]}>
+    <group ref={groupRef} scale={9.5} position={[0, 0, 0]}>
       <group rotation={[0, Math.PI / 2, 0]}>
         <primitive object={scene} />
       </group>
@@ -26,15 +32,47 @@ function H100Mesh() {
 }
 
 export function GPUModel() {
+  const groupRef = useRef<THREE.Group | null>(null);
+  const draggingRef = useRef(false);
+  const lastPointerRef = useRef({ x: 0, y: 0 });
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    draggingRef.current = true;
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  }
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!draggingRef.current || !groupRef.current) return;
+    const dx = e.clientX - lastPointerRef.current.x;
+    const dy = e.clientY - lastPointerRef.current.y;
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    // 0.01 rad/px feels close to "1:1" — a wide drag fully turns the card.
+    groupRef.current.rotation.y += dx * 0.01;
+    groupRef.current.rotation.x += dy * 0.01;
+  }
+  function endDrag(e: React.PointerEvent<HTMLDivElement>) {
+    draggingRef.current = false;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+  }
+
   return (
-    <div className="w-full h-full" role="img" aria-label={GPU_LABEL}>
-      <Canvas camera={{ position: [0, 0.6, 3.4], fov: 42 }} dpr={[1, 2]}>
+    <div
+      className="w-full h-full cursor-grab active:cursor-grabbing touch-none select-none"
+      role="img"
+      aria-label={GPU_LABEL}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onPointerLeave={endDrag}
+    >
+      <Canvas camera={{ position: [0, 0.6, 5.2], fov: 30 }} dpr={[1, 2]}>
         <ambientLight intensity={0.9} />
         <directionalLight position={[4, 5, 4]} intensity={1.6} />
         <directionalLight position={[-4, -2, 3]} intensity={0.8} color="#76b900" />
         <pointLight position={[2, 2, 4]} intensity={0.6} />
         <Suspense fallback={null}>
-          <H100Mesh />
+          <H100Mesh groupRef={groupRef} draggingRef={draggingRef} />
         </Suspense>
       </Canvas>
     </div>

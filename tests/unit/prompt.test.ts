@@ -12,11 +12,11 @@ describe('prompt', () => {
 
   it('urlPathToFsPath converts URL segments to FS path', () => {
     expect(urlPathToFsPath([])).toBe('/home/moze');
-    expect(urlPathToFsPath(['about', 'me'])).toBe('/home/moze/about/me');
+    expect(urlPathToFsPath(['about'])).toBe('/home/moze/about');
   });
 
   it('fsPathToUrlPath converts back', () => {
     expect(fsPathToUrlPath('/home/moze')).toBe('/moze-os');
-    expect(fsPathToUrlPath('/home/moze/about/me')).toBe('/moze-os/about/me');
+    expect(fsPathToUrlPath('/home/moze/about')).toBe('/moze-os/about');
   });
 });

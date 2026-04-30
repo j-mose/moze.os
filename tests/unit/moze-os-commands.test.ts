@@ -22,7 +22,7 @@ describe('runCommand — standard', () => {
     expect(r.lines.join('\n')).toContain('~');
   });
 
-  it('ls at root lists about/projects/contact/now/skills', () => {
+  it('ls at root lists about/projects/contact/skills', () => {
     const r = runCommand('ls', makeCtx());
     const out = r.lines.join('\n');
     expect(out).toMatch(/about/);
@@ -36,10 +36,10 @@ describe('runCommand — standard', () => {
     expect(r.directoryListing!.length).toBeGreaterThan(0);
   });
 
-  it('cd about updates cwd to /home/moze/about', () => {
+  it('cd projects updates cwd to /home/moze/projects', () => {
     const ctx = makeCtx();
-    runCommand('cd about', ctx);
-    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze/about');
+    runCommand('cd projects', ctx);
+    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze/projects');
   });
 
   it('cd into a file errors', () => {
@@ -63,8 +63,8 @@ describe('runCommand — standard', () => {
 
   it('cd to absolute path inside HOME succeeds', () => {
     const ctx = makeCtx();
-    runCommand('cd /home/moze/about', ctx);
-    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze/about');
+    runCommand('cd /home/moze/projects', ctx);
+    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze/projects');
   });
 
   it('cd .. from HOME stays at HOME silently', () => {
@@ -74,7 +74,7 @@ describe('runCommand — standard', () => {
   });
 
   it('cd ~ from a subdir returns to HOME', () => {
-    const ctx = makeCtx({ cwd: '/home/moze/about' });
+    const ctx = makeCtx({ cwd: '/home/moze/projects' });
     runCommand('cd ~', ctx);
     expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze');
   });
@@ -87,7 +87,7 @@ describe('runCommand — standard', () => {
   });
 
   it('cat on directory errors with bash phrasing', () => {
-    const r = runCommand('cat about', makeCtx());
+    const r = runCommand('cat projects', makeCtx());
     expect(r.lines.join('\n')).toMatch(/Is a directory/);
   });
 
@@ -103,13 +103,12 @@ describe('runCommand — standard', () => {
     expect(r.lines.join('\n')).toMatch(/projects/);
   });
 
-  it('tree from a subdir scopes to that subdir', () => {
-    const ctx = makeCtx({ cwd: '/home/moze/about' });
+  it('tree from projects subdir scopes to that subdir', () => {
+    const ctx = makeCtx({ cwd: '/home/moze/projects' });
     const r = runCommand('tree', ctx);
     const out = r.lines.join('\n');
-    expect(out).toMatch(/me/);
-    expect(out).toMatch(/story/);
-    expect(out).not.toMatch(/projects/);
+    expect(out).toMatch(/projects/);
+    expect(out).not.toMatch(/about/);
     expect(out).not.toMatch(/skills/);
   });
 
@@ -121,24 +120,18 @@ describe('runCommand — standard', () => {
 
   it('help lists every public command', () => {
     const out = runCommand('help', makeCtx()).lines.join('\n');
-    ['cd','ls','cat','pwd','tree','clear','help','whoami','history','apt list','ps','ping moze','theme','restart','shutdown','exit'].forEach((c) => {
+    ['cd','ls','cat','pwd','tree','clear','help','whoami','apt list','ps','ping moze','theme','restart','shutdown','exit'].forEach((c) => {
       expect(out).toMatch(new RegExp(c.replace(' ', '\\s+')));
     });
   });
 });
 
 describe('runCommand — shortcuts', () => {
-  it('whoami opens about/me', () => {
+  it('whoami opens about', () => {
     const ctx = makeCtx();
     runCommand('whoami', ctx);
-    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze/about/me');
-    expect(ctx.openFile).toHaveBeenCalledWith('/home/moze/about/me');
-  });
-
-  it('history opens about/story', () => {
-    const ctx = makeCtx();
-    runCommand('history', ctx);
-    expect(ctx.openFile).toHaveBeenCalledWith('/home/moze/about/story');
+    expect(ctx.setCwd).toHaveBeenCalledWith('/home/moze/about');
+    expect(ctx.openFile).toHaveBeenCalledWith('/home/moze/about');
   });
 
   it('apt list opens skills', () => {
@@ -176,8 +169,8 @@ describe('runCommand — lifecycle', () => {
 });
 
 describe('runCommand — theme', () => {
-  it('theme red/nvidia/cyan all dispatch setTheme', () => {
-    for (const t of ['red','nvidia','cyan']) {
+  it('theme red/nvidia/cyan/pink all dispatch setTheme', () => {
+    for (const t of ['red','nvidia','cyan','pink']) {
       const ctx = makeCtx();
       runCommand(`theme ${t}`, ctx);
       expect(ctx.setTheme).toHaveBeenCalledWith(t);

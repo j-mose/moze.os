@@ -30,7 +30,7 @@ describe('ThemeProvider', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('nvidia');
   });
 
-  it('cycles nvidia → cyan → red → nvidia', () => {
+  it('cycles nvidia → cyan → pink → red → nvidia', () => {
     render(
       <ThemeProvider>
         <Probe />
@@ -39,6 +39,8 @@ describe('ThemeProvider', () => {
     const btn = screen.getByTestId('cycle');
     act(() => btn.click());
     expect(screen.getByTestId('theme').textContent).toBe('cyan');
+    act(() => btn.click());
+    expect(screen.getByTestId('theme').textContent).toBe('pink');
     act(() => btn.click());
     expect(screen.getByTestId('theme').textContent).toBe('red');
     act(() => btn.click());

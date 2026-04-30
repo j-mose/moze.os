@@ -26,6 +26,9 @@ test-results/
 .idea/
 .DS_Store
 
+# Claude Code agent state (local only)
+.claude/
+
 # Vercel
 .vercel
 

@@ -1,20 +1,17 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { MozeLogo } from '@/components/moze-os/MozeLogo';
-import { LOGO_FADE_MS, LOGO_HOLD_MS } from '@/lib/moze-os/boot-script';
 
 describe('MozeLogo', () => {
-  it('renders mozeOS text', () => {
-    render(<MozeLogo onComplete={() => {}} />);
+  it('renders mozeOS text in bright state', () => {
+    render(<MozeLogo state="bright" />);
     expect(screen.getByText('mozeOS')).toBeInTheDocument();
   });
 
-  it('calls onComplete after fade + hold', () => {
-    vi.useFakeTimers();
-    const onComplete = vi.fn();
-    render(<MozeLogo onComplete={onComplete} />);
-    act(() => { vi.advanceTimersByTime(LOGO_FADE_MS + LOGO_HOLD_MS + 50); });
-    expect(onComplete).toHaveBeenCalled();
-    vi.useRealTimers();
+  it('renders mozeOS text in dim state and is aria-hidden', () => {
+    const { container } = render(<MozeLogo state="dim" />);
+    expect(screen.getByText('mozeOS')).toBeInTheDocument();
+    const wrapper = container.querySelector('[aria-hidden="true"]');
+    expect(wrapper).not.toBeNull();
   });
 });

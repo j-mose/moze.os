@@ -2,9 +2,9 @@
 import { useEffect } from 'react';
 import { motion } from 'motion/react';
 
-export const LAUNCH_DURATION_MS = 1400;       // zoom phase
-const BLACK_DELAY_MS = 700;                    // black overlay starts later
-export const HOLD_AFTER_BLACK_MS = 1200;       // total wait after fully black before onComplete
+export const LAUNCH_DURATION_MS = 850;        // zoom phase
+const BLACK_DELAY_MS = 380;                    // black overlay starts later
+export const HOLD_AFTER_BLACK_MS = 700;        // total wait after fully black before onComplete
 
 type Props = { onComplete: () => void };
 

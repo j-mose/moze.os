@@ -95,12 +95,19 @@ export const LOGO_FADE_MS = 1200;
 export const LOGO_HOLD_MS = 800;
 
 // Indices in `bootScript` AFTER which the boot pauses for a longer beat.
-// Creates the "choppy real boot" feel — fast streaming, occasional hang.
+// Sporadic by design — uneven gaps and varied magnitudes read as a real
+// kernel doing actual work rather than a metronome. Mix of close-together
+// stutters, long single hangs, and big stretches of fast streaming.
 export const BOOT_PAUSE_AT_INDEX: Record<number, number> = {
-  4: 600,   // after the four [ok] mounting lines
-  18: 450,  // after the bash aliases
-  31: 700,  // after warming caches / GC pacified
-  46: 500,  // after rubber duck listening
-  61: 800,  // after notifications silenced
-  74: 600,  // after pre-flight checks
+  3: 850,    // brief hang after mount lines
+  4: 350,    // close double-beat → stutter feel
+  11: 1700,  // long hang on existential dread → /dev/null
+  20: 250,   // tiny mid-aliases stutter
+  28: 280,
+  29: 2200,  // long hang right after a stutter — sporadic
+  41: 1100,  // semicolons audit
+  49: 350,   // quick rubber duck stutter
+  62: 2500,  // dramatic NPM negotiation
+  73: 450,
+  86: 1900,  // suspense before "welcome."
 };

@@ -60,3 +60,15 @@ body {
   --secondary: #e879f9;
   --accent: #fbbf24;
 }
+
+[data-theme='pink'] {
+  --bg: #0d0610;
+  --bg-elevated: #1a0d1f;
+  --text: #fafafa;
+  --text-secondary: #d4a8c8;
+  --border: #3a1f33;
+  --primary: #ec4899;
+  --primary-glow: rgba(236, 72, 153, 0.35);
+  --secondary: #fafafa;
+  --accent: #a855f7;
+}

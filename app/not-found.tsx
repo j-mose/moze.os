@@ -10,7 +10,7 @@ export default function NotFound() {
         <ul className="mt-6 space-y-2">
           <li><Link href="/" className="text-[var(--primary)] hover:underline">→ home</Link></li>
           <li><Link href="/moze-os" className="text-[var(--primary)] hover:underline">→ launch mozeOS</Link></li>
-          <li><Link href="/moze-os/about/me" className="text-[var(--primary)] hover:underline">→ about/me</Link></li>
+          <li><Link href="/moze-os/about" className="text-[var(--primary)] hover:underline">→ about</Link></li>
         </ul>
       </div>
     </main>

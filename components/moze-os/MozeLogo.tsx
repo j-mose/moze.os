@@ -1,27 +1,39 @@
 'use client';
-import { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { LOGO_FADE_MS, LOGO_HOLD_MS } from '@/lib/moze-os/boot-script';
+import { LOGO_FADE_MS } from '@/lib/moze-os/boot-script';
 
-type Props = { onComplete: () => void };
+type Props = {
+  /** 'bright' = boot reveal; 'dim' = persistent background glow */
+  state: 'bright' | 'dim';
+};
 
-export function MozeLogo({ onComplete }: Props) {
-  useEffect(() => {
-    const t = setTimeout(onComplete, LOGO_FADE_MS + LOGO_HOLD_MS);
-    return () => clearTimeout(t);
-  }, [onComplete]);
-
+// Single persistent logo node shared across the boot reveal and the
+// terminal background glow. Animating one element across phases avoids
+// the hard cut you'd get from unmount/remount and lets the bright→dim
+// transition read as a continuous breath.
+//
+// Opacity-only animation. Earlier versions also animated `scale: 0.96 → 1`
+// on entrance, but that 1.2s scale-up read as a "shake/pop" right when the
+// OS appears. Pure crossfade is calmer and matches the boot aesthetic.
+export function MozeLogo({ state }: Props) {
+  const bright = state === 'bright';
   return (
-    <div className="fixed inset-0 z-[60] bg-[var(--bg)] flex items-center justify-center">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: LOGO_FADE_MS / 1000, ease: 'easeOut' }}
-        className="font-mono text-7xl md:text-8xl text-[var(--primary)]"
-        style={{ textShadow: '0 0 24px var(--primary), 0 0 48px var(--primary)' }}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: bright ? 1 : 0.09 }}
+      transition={{
+        duration: bright ? LOGO_FADE_MS / 1000 : 2.4,
+        ease: bright ? 'easeOut' : [0.4, 0.0, 0.2, 1],
+      }}
+      className="fixed inset-0 z-[1] flex items-center justify-center pointer-events-none select-none"
+      aria-hidden={!bright}
+    >
+      <div
+        className="font-mono text-5xl md:text-7xl font-bold tracking-tight text-[var(--primary)]"
+        style={{ textShadow: '0 0 28px var(--primary), 0 0 72px var(--primary)' }}
       >
         mozeOS
-      </motion.div>
-    </div>
+      </div>
+    </motion.div>
   );
 }

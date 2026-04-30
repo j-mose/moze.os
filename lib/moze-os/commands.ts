@@ -20,11 +20,11 @@ export type CommandResult = {
   directoryListing?: { name: string; kind: 'file' | 'dir' }[];
 };
 
-const VALID_THEMES: readonly Theme[] = ['red', 'nvidia', 'cyan'];
+const VALID_THEMES: readonly Theme[] = ['red', 'nvidia', 'cyan', 'pink'];
 
 const PUBLIC_COMMANDS = [
-  'cd', 'ls', 'cat', 'pwd', 'tree', 'clear', 'help',
-  'whoami', 'history', 'apt list', 'ps', 'ping moze',
+  'cd', 'ls', 'cat', 'pwd', 'tree', 'clear', 'close', 'help',
+  'whoami', 'apt list', 'ps', 'ping moze',
   'theme', 'restart', 'reload', 'shutdown', 'poweroff', 'exit',
 ];
 
@@ -116,6 +116,11 @@ export function runCommand(input: string, ctx: CommandContext): CommandResult {
 
     case 'clear':
       ctx.clear();
+      ctx.closeFile();
+      return { lines: [] };
+
+    case 'close':
+      ctx.closeFile();
       return { lines: [] };
 
     case 'help':
@@ -123,10 +128,10 @@ export function runCommand(input: string, ctx: CommandContext): CommandResult {
         lines: [
           'commands:',
           '  navigation:  cd, ls, cat, pwd, tree',
-          '  shortcuts:   whoami → about/me, history → about/story, apt list → skills,',
+          '  shortcuts:   whoami → about, apt list → skills,',
           '               ps → projects, ping moze → contact',
-          '  theme:       theme [nvidia|red|cyan]',
-          '  utility:     clear, help',
+          '  theme:       theme [nvidia|red|cyan|pink]',
+          '  utility:     clear, close (closes open panel), help',
           '  lifecycle:   exit / shutdown / poweroff (back to hero), restart / reload',
           '',
           'navigate file lists with arrow keys; press Enter to open the highlighted file.',
@@ -134,13 +139,8 @@ export function runCommand(input: string, ctx: CommandContext): CommandResult {
       };
 
     case 'whoami':
-      ctx.setCwd('/home/moze/about/me');
-      ctx.openFile('/home/moze/about/me');
-      return { lines: [] };
-
-    case 'history':
-      ctx.setCwd('/home/moze/about/story');
-      ctx.openFile('/home/moze/about/story');
+      ctx.setCwd('/home/moze/about');
+      ctx.openFile('/home/moze/about');
       return { lines: [] };
 
     case 'ps':
@@ -150,7 +150,7 @@ export function runCommand(input: string, ctx: CommandContext): CommandResult {
     case 'theme': {
       const t = rest[0] as Theme | undefined;
       if (!t) return { lines: [`theme: ${ctx.getTheme()}`] };
-      if (!VALID_THEMES.includes(t)) return { lines: ['usage: theme [nvidia|red|cyan]'] };
+      if (!VALID_THEMES.includes(t)) return { lines: ['usage: theme [nvidia|red|cyan|pink]'] };
       ctx.setTheme(t);
       return { lines: [`theme set: ${t}`] };
     }

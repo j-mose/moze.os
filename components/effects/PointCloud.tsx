@@ -4,8 +4,8 @@ import { usePrefersReducedMotion } from '@/lib/reduced-motion';
 
 export type PointCloudVariant =
   | 'sphere'           // skills page — wants to be a polyhedron
-  | 'scattered'        // about/me
-  | 'horizontal-drift' // about/story
+  | 'scattered'        // about
+  | 'horizontal-drift' // (unused — kept for future per-page variants)
   | 'cluster'          // projects/*
   | 'mirror'           // contact
   | 'pulse';           // now
@@ -13,8 +13,65 @@ export type PointCloudVariant =
 type Props = {
   variant: PointCloudVariant;
   className?: string;
+  /** Whenever this changes, the cloud kicks off a brief randomized pulse. */
+  pulseKey?: string | number | null;
 };
 
+// ---- Pulse parameters ------------------------------------------------------
+// Pulse: when pulseKey changes, the cloud spins around a random axis by a
+// random amount in a random direction, and zooms toward the camera by a
+// random distance. Curve & duration stay fixed; the *parameters* are drawn
+// fresh each pulse so successive page changes feel different.
+const PULSE_MS = 1500;
+// Rotation amount drawn uniformly in [PULSE_ANGLE_MIN, PULSE_ANGLE_MAX] radians.
+const PULSE_ANGLE_MIN = Math.PI * 0.9;   // ~162°
+const PULSE_ANGLE_MAX = Math.PI * 2.4;   // ~432° (just over one full turn)
+// Camera pull (px) drawn uniformly in [PULSE_Z_PULL_MIN, PULSE_Z_PULL_MAX].
+const PULSE_Z_PULL_MIN = 180;
+const PULSE_Z_PULL_MAX = 380;
+
+type Mat3 = [number, number, number, number, number, number, number, number, number];
+const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
+function multiply(a: Mat3, b: Mat3): Mat3 {
+  return [
+    a[0] * b[0] + a[1] * b[3] + a[2] * b[6],
+    a[0] * b[1] + a[1] * b[4] + a[2] * b[7],
+    a[0] * b[2] + a[1] * b[5] + a[2] * b[8],
+    a[3] * b[0] + a[4] * b[3] + a[5] * b[6],
+    a[3] * b[1] + a[4] * b[4] + a[5] * b[7],
+    a[3] * b[2] + a[4] * b[5] + a[5] * b[8],
+    a[6] * b[0] + a[7] * b[3] + a[8] * b[6],
+    a[6] * b[1] + a[7] * b[4] + a[8] * b[7],
+    a[6] * b[2] + a[7] * b[5] + a[8] * b[8],
+  ];
+}
+
+// Rodrigues' rotation matrix for unit-length axis (x,y,z) and angle (radians).
+function axisAngle(x: number, y: number, z: number, angle: number): Mat3 {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const t = 1 - c;
+  return [
+    t * x * x + c,     t * x * y - s * z, t * x * z + s * y,
+    t * x * y + s * z, t * y * y + c,     t * y * z - s * x,
+    t * x * z - s * y, t * y * z + s * x, t * z * z + c,
+  ];
+}
+
+// Marsaglia-style random unit vector — uniform on the sphere.
+function randomUnitAxis(): [number, number, number] {
+  for (;;) {
+    const u = Math.random() * 2 - 1;
+    const v = Math.random() * 2 - 1;
+    const s = u * u + v * v;
+    if (s >= 1 || s === 0) continue;
+    const f = 2 * Math.sqrt(1 - s);
+    return [u * f, v * f, 1 - 2 * s];
+  }
+}
+
+// ---- Cloud geometry --------------------------------------------------------
 type Point = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
 
 const VARIANT_COUNT: Record<PointCloudVariant, number> = {
@@ -26,24 +83,16 @@ const VARIANT_COUNT: Record<PointCloudVariant, number> = {
   pulse: 120,
 };
 
-// Distance threshold for drawing a connecting line between two points (px after projection).
 const LINE_DIST = 170;
-// Camera focal length used for the 2D perspective projection. Higher = flatter.
 const FOCAL = 700;
-// Constant z-offset applied to every point at projection time. Positive values
-// push the whole cloud away from the camera so it sits clearly behind UI text
-// and never feels like it's reaching out of the screen.
-const Z_BASE = 360;
-// Cap on per-point scale so even the nearest point can't grow large enough to
-// dominate the canvas. Range below: ~0.45 (far) → 1.05 (near).
-const MAX_SCALE = 1.05;
+const Z_BASE = 180;
+const MAX_SCALE = 2.2;
 
 function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
   const n = VARIANT_COUNT[variant];
   const cx = w / 2, cy = h / 2;
   const points: Point[] = [];
   if (variant === 'sphere') {
-    // Hollow sphere of stars: points distributed on a 3D shell.
     const radius = Math.min(w, h) * 0.34;
     for (let i = 0; i < n; i++) {
       const phi = Math.acos(1 - 2 * (i + 0.5) / n);
@@ -58,7 +107,6 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
       });
     }
   } else if (variant === 'horizontal-drift') {
-    // Stars streaming sideways through a 3D band.
     for (let i = 0; i < n; i++) {
       points.push({
         x: Math.random() * w * 1.2 - w * 0.1,
@@ -70,7 +118,6 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
       });
     }
   } else if (variant === 'mirror') {
-    // Two echoing 3D clusters left and right.
     for (let i = 0; i < n; i++) {
       const left = i < n / 2;
       points.push({
@@ -83,7 +130,6 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
       });
     }
   } else if (variant === 'cluster') {
-    // 3D ball-ish cluster around the screen center.
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = Math.random() * Math.min(w, h) * 0.28;
@@ -97,8 +143,6 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
       });
     }
   } else {
-    // scattered + pulse: stars in space, distributed throughout a 3D volume
-    // wider than the viewport so rotation reveals more depth.
     for (let i = 0; i < n; i++) {
       points.push({
         x: cx + (Math.random() - 0.5) * w * 1.4,
@@ -113,9 +157,44 @@ function initPoints(variant: PointCloudVariant, w: number, h: number): Point[] {
   return points;
 }
 
-export function PointCloud({ variant, className }: Props) {
+type PulseParams = {
+  axis: [number, number, number];
+  direction: 1 | -1;
+  angleTotal: number; // radians, always positive; sign comes from direction
+  zoomPull: number;
+};
+
+export function PointCloud({ variant, className, pulseKey }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = usePrefersReducedMotion();
+  const pulseStartRef = useRef<number>(Number.NEGATIVE_INFINITY);
+  const pulseParamsRef = useRef<PulseParams | null>(null);
+  const isFirstPulseRef = useRef(true);
+  // Persistent cloud orientation between pulses. Each completed pulse bakes
+  // its full rotation into this matrix so successive pulses around different
+  // axes compose correctly.
+  const poseRef = useRef<Mat3>(IDENTITY);
+
+  // Trigger a randomized pulse whenever pulseKey changes (skip initial mount).
+  useEffect(() => {
+    if (pulseKey === undefined) return;
+    if (isFirstPulseRef.current) {
+      isFirstPulseRef.current = false;
+      return;
+    }
+    if (reduced) return;
+    pulseStartRef.current = performance.now();
+    const angle =
+      PULSE_ANGLE_MIN + Math.random() * (PULSE_ANGLE_MAX - PULSE_ANGLE_MIN);
+    const zoomPull =
+      PULSE_Z_PULL_MIN + Math.random() * (PULSE_Z_PULL_MAX - PULSE_Z_PULL_MIN);
+    pulseParamsRef.current = {
+      axis: randomUnitAxis(),
+      direction: Math.random() < 0.5 ? -1 : 1,
+      angleTotal: angle,
+      zoomPull,
+    };
+  }, [pulseKey, reduced]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -126,6 +205,8 @@ export function PointCloud({ variant, className }: Props) {
     let raf = 0;
     let points: Point[] = [];
     let primary = '#76b900';
+    let lastT = performance.now();
+    const BASE_ROT_PER_MS = 0.00018; // slow always-on Y drift
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     function resize() {
@@ -146,33 +227,67 @@ export function PointCloud({ variant, className }: Props) {
       if (!canvas) return;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
+      const cx = w / 2;
+      const cy = h / 2;
       ctx!.clearRect(0, 0, w, h);
 
-      // Slow continuous y-axis rotation gives the cloud a 3D parallax feel.
-      const rot = time * 0.00018;
-      const cosR = Math.cos(rot);
-      const sinR = Math.sin(rot);
-      const cx = w / 2;
+      const dt = Math.min(time - lastT, 50);
+      lastT = time;
 
-      // Project each point through a y-rotation + 1-point perspective.
-      // Z_BASE pushes the whole cloud away from the camera so it sits
-      // clearly behind the UI; MAX_SCALE caps the closest-point size.
+      // Always-on slow Y drift folded into the persistent pose.
+      poseRef.current = multiply(axisAngle(0, 1, 0, BASE_ROT_PER_MS * dt), poseRef.current);
+
+      // Pulse evaluation. `progress` is the integral of sin²(πt) normalized to
+      // [0,1], giving an angle curve with ZERO derivative at both endpoints —
+      // that's the smoothness fix from the previous iteration. `intensity` is
+      // sin²(πt) itself, used for the zoom envelope (returns to 0 at the end).
+      const params = pulseParamsRef.current;
+      const pulseElapsed = time - pulseStartRef.current;
+      let M: Mat3 = poseRef.current;
+      let zoomMod = 0;
+
+      if (params) {
+        if (pulseElapsed >= 0 && pulseElapsed <= PULSE_MS) {
+          const t = pulseElapsed / PULSE_MS;
+          const progress = t - Math.sin(2 * Math.PI * t) / (2 * Math.PI);
+          const intensity = (1 - Math.cos(2 * Math.PI * t)) / 2;
+          const angle = params.direction * params.angleTotal * progress;
+          const R = axisAngle(params.axis[0], params.axis[1], params.axis[2], angle);
+          M = multiply(R, poseRef.current);
+          zoomMod = params.zoomPull * intensity;
+        } else if (pulseElapsed > PULSE_MS) {
+          // Pulse finished — bake the full rotation into the persistent pose
+          // so the cloud holds its new orientation between pulses.
+          const finalAngle = params.direction * params.angleTotal;
+          const R = axisAngle(params.axis[0], params.axis[1], params.axis[2], finalAngle);
+          poseRef.current = multiply(R, poseRef.current);
+          pulseParamsRef.current = null;
+          M = poseRef.current;
+        }
+      }
+
+      const zBase = Z_BASE - zoomMod;
+
+      // Full 3D projection: rotate centered (px, py, pz) through M, add zBase
+      // to z, then perspective-divide both x and y around screen center.
       const proj = points.map((p) => {
         const px = p.x - cx;
-        const rx = px * cosR - p.z * sinR;
-        const rz = px * sinR + p.z * cosR + Z_BASE;
+        const py = p.y - cy;
+        const pz = p.z;
+        const rx = M[0] * px + M[1] * py + M[2] * pz;
+        const ry = M[3] * px + M[4] * py + M[5] * pz;
+        const rz = M[6] * px + M[7] * py + M[8] * pz + zBase;
         const denom = Math.max(FOCAL + rz, FOCAL * 0.1);
         const scale = Math.min(FOCAL / denom, MAX_SCALE);
         return {
           x: cx + rx * scale,
-          y: p.y,
+          y: cy + ry * scale,
           scale,
           rz,
         };
       });
 
-      // Lines first (behind points). Distance check against projected coords
-      // so connections feel like edges of a 3D shape, not 2D distances.
+      // Connecting lines (drawn first so points sit on top).
       ctx!.strokeStyle = primary;
       for (let i = 0; i < proj.length; i++) {
         for (let j = i + 1; j < proj.length; j++) {
@@ -195,8 +310,6 @@ export function PointCloud({ variant, className }: Props) {
         }
       }
 
-      // Draw points (closer = bigger + brighter; farther = smaller + dimmer).
-      // Alpha kept under ~0.7 so the cloud reads as background, not foreground.
       ctx!.fillStyle = primary;
       for (let i = 0; i < proj.length; i++) {
         const p = proj[i];
@@ -214,7 +327,6 @@ export function PointCloud({ variant, className }: Props) {
           p.x += p.vx;
           p.y += p.vy;
           if (variant === 'sphere') {
-            const cx = w / 2, cy = h / 2;
             const radius = Math.min(w, h) * 0.32;
             const dx = p.x - cx, dy = p.y - cy;
             const dist = Math.hypot(dx, dy);
